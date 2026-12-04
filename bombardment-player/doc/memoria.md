@@ -1,6 +1,6 @@
-# Memòria · [ID_EQUIP] [nom de l'equip]
+# Memòria · G_EB1 · PROPlemes
 
-Membres: ...
+Membres: Daniel Toboso Ferré · Clara Yiní López Vila    
 
 ## 1. Millores i optimitzacions
 

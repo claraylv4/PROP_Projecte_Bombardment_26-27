@@ -15,7 +15,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>edu.upc.epsevg.prop.bombardment</groupId>
-    <artifactId>bombardment-player</artifactId>
+    <artifactId>bombardment-player-PROPlemes</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
     <name>Bombardment - jugador de l'alumne</name>
