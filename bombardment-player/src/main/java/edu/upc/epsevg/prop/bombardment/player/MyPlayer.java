@@ -18,7 +18,7 @@ import java.util.List;
  * <li>Una heurística pròpia, documentada i justificada amb experiments.</li>
  * </ul>
  *
- * @author (el vostre equip)
+ * @author PROPlemes (G_EB1): Daniel Toboso Ferré, Clara Yiní López Vila
  */
 public class MyPlayer implements IPlayer, IAuto {
 
@@ -36,7 +36,7 @@ public class MyPlayer implements IPlayer, IAuto {
     private volatile boolean timeoutReached;
 
     public MyPlayer() {
-        this("PROPlematic");
+        this("PROPlemes");
     }
 
     public MyPlayer(String name) {

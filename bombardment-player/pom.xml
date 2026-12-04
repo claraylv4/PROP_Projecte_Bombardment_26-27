@@ -15,10 +15,10 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>edu.upc.epsevg.prop.bombardment</groupId>
-    <artifactId>bombardment-player-PROPlemes</artifactId>
+    <artifactId>bombardment-player</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
-    <name>Bombardment - jugador de l'alumne</name>
+    <name>Bombardment - PROPlemes</name>
 
     <properties>
         <maven.compiler.release>17</maven.compiler.release>
