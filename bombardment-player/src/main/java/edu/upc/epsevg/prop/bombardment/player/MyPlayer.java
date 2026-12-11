@@ -35,6 +35,8 @@ public class MyPlayer implements IPlayer, IAuto {
     /** Es posa a cert des d'un altre fil quan s'acaba el temps: per això és volatile. */
     private volatile boolean timeoutReached;
 
+    private int nodes = 0; 
+
     public MyPlayer() {
         this("PROPlemes");
     }
@@ -45,6 +47,7 @@ public class MyPlayer implements IPlayer, IAuto {
 
     @Override
     public PlayerMove move(GameStatus s) {
+        nodes = 0; 
         timeoutReached = false;
         // TODO: aprofundiment iteratiu: per a depth = 1, 2, 3... cerca alfa-beta completa;
         //       guardeu la millor jugada de la darrera iteració COMPLETADA i atureu-vos quan timeoutReached.
@@ -65,7 +68,7 @@ public class MyPlayer implements IPlayer, IAuto {
             }
             alfa = Math.max(alfa, bestVal);
         }
-        return new PlayerMove(best, 0, PROFUNDITAT, SearchType.MINIMAX_IDS);
+        return new PlayerMove(best, nodes, PROFUNDITAT, SearchType.MINIMAX_IDS);
     }
 
     @Override
@@ -99,6 +102,7 @@ public class MyPlayer implements IPlayer, IAuto {
     private int max(GameStatus s, int depth,int alfa, int beta) {
         // TODO (README 2.2): copia el teu max() i adapta'l.
         int bestVal = -INF;
+        ++nodes; 
         
         if (s.isGameOver()){
             return valorTerminal(s, depth);
@@ -123,6 +127,7 @@ public class MyPlayer implements IPlayer, IAuto {
     private int min(GameStatus s, int depth, int alfa, int beta) {
         // TODO (README 2.2): copia el teu min() i adapta'l.
         int bestVal = INF;
+        ++nodes; 
 
         if (s.isGameOver()){
             return valorTerminal(s, depth);
