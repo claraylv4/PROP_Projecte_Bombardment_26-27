@@ -7,6 +7,7 @@ import edu.upc.epsevg.prop.bombardment.Move;
 import edu.upc.epsevg.prop.bombardment.PlayerMove;
 import edu.upc.epsevg.prop.bombardment.PlayerType;
 import edu.upc.epsevg.prop.bombardment.SearchType;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -28,47 +29,97 @@ public class MyPlayer implements IPlayer, IAuto {
     public static final int INF = 1_000_000_000;
     /** Valor d'una partida guanyada. Molt més gran que qualsevol valor de l'heurística i més petit que INF. */
     public static final int WIN = 1_000_000;
-    /** Profunditat fixa de la cerca (fase 1; a la fase 2 la substituirà l'aprofundiment iteratiu). */
-    private static final int PROFUNDITAT = 4;
+    /** Límit de seguretat de l'aprofundiment iteratiu (al final de partida hi ha tan poques jugades que si no el bucle no pararia). */
+    private static final int MAX_DEPTH = 64;
+    /** Profunditat fixa si és > 0 (útil per als tests); si és <= 0, aprofundiment iteratiu limitat pel temps. */
+    private final int fixedDepth;
     /** Jugador que mou a l'arrel (el "colorJo" del laboratori). Es fixa a cada crida de move(). */
     private PlayerType jo;
     /** Es posa a cert des d'un altre fil quan s'acaba el temps: per això és volatile. */
     private volatile boolean timeoutReached;
+    /** Nodes explorats en la crida actual de move() (suma de totes les iteracions). */
+    private long nodes = 0;
+    /** Valor de la millor jugada trobada per l'últim searchRoot() (així searchRoot "retorna" jugada i valor). */
+    private int lastRootValue;
 
-    private int nodes = 0; 
-
+    /** Jugador per a la competició: aprofundiment iteratiu limitat pel temps. */
     public MyPlayer() {
-        this("PROPlemes");
+        this("PROPlemes", 0);
+    }
+
+    /** @param depth &gt; 0: profunditat fixa; &lt;= 0: aprofundiment iteratiu per temps. */
+    public MyPlayer(int depth) {
+        this("PROPlemes", depth);
     }
 
     public MyPlayer(String name) {
+        this(name, 0);
+    }
+
+    public MyPlayer(String name, int depth) {
         this.name = name;
+        this.fixedDepth = depth;
     }
 
     @Override
     public PlayerMove move(GameStatus s) {
-        nodes = 0; 
         timeoutReached = false;
-        // TODO: aprofundiment iteratiu: per a depth = 1, 2, 3... cerca alfa-beta completa;
-        //       guardeu la millor jugada de la darrera iteració COMPLETADA i atureu-vos quan timeoutReached.
-        // Mentrestant, una jugada a l'atzar (la primera de la llista seria un "corredor" que no representa res).
+        nodes = 0;
         jo = s.getCurrentPlayer();
 
         List<Move> moves = s.getMoves();
-        Move best = moves.get(0);              // jugada de reserva (sempre n'hi ha almenys una)
+        // Cas trivial: una sola jugada legal, no cal pensar.
+        if (moves.size() == 1) {
+            return new PlayerMove(moves.get(0), 0, 0, SearchType.MINIMAX_IDS);
+        }
+
+        // Jugada de reserva: si el timeout arriba abans d'acabar fins i tot la profunditat 1, retornem aquesta.
+        Move bestMove = moves.get(0);
+        int lastCompletedDepth = 0;
+        int maxDepth = fixedDepth > 0 ? fixedDepth : MAX_DEPTH;
+
+        for (int depth = 1; depth <= maxDepth; depth++) {
+            Move candidate = searchRoot(s, depth, bestMove);
+            if (timeoutReached) {
+                break;                         // iteració a mitges: el seu "millor" no és fiable, es descarta
+            }
+            bestMove = candidate;
+            lastCompletedDepth = depth;
+            if (Math.abs(lastRootValue) >= WIN) {
+                break;                         // victòria o derrota segura: anar més avall no canvia res
+            }
+        }
+        return new PlayerMove(bestMove, nodes, lastCompletedDepth, SearchType.MINIMAX_IDS);
+    }
+
+    /**
+     * Una iteració completa d'alfa-beta a profunditat {@code depth} des de l'arrel.
+     * Mira primer {@code prevBest} (la millor de la iteració anterior) perquè alfa-beta talli més.
+     * Deixa el valor de la jugada triada a {@link #lastRootValue}.
+     */
+    private Move searchRoot(GameStatus s, int depth, Move prevBest) {
+        List<Move> moves = new ArrayList<>(s.getMoves());   // còpia: no toquem la llista del GameStatus
+        if (prevBest != null && moves.remove(prevBest)) {
+            moves.add(0, prevBest);
+        }
+        Move best = moves.get(0);
         int bestVal = -INF;
         int alfa = -INF;
         for (Move m : moves) {
             GameStatus fill = new GameStatus(s);
             fill.movePiece(m);
-            int val = min(fill, PROFUNDITAT - 1, alfa, INF);
+            int val = min(fill, depth - 1, alfa, INF);
+            if (timeoutReached) {
+                break;                         // val no té sentit; move() descartarà la iteració
+            }
             if (val > bestVal) {
                 bestVal = val;
                 best = m;
             }
             alfa = Math.max(alfa, bestVal);
         }
-        return new PlayerMove(best, nodes, PROFUNDITAT, SearchType.MINIMAX_IDS);
+        lastRootValue = bestVal;
+        return best;
     }
 
     @Override
@@ -100,7 +151,9 @@ public class MyPlayer implements IPlayer, IAuto {
     }
 
     private int max(GameStatus s, int depth,int alfa, int beta) {
-        // TODO (README 2.2): copia el teu max() i adapta'l.
+        if (timeoutReached) {
+            return 0;                          // s'ha acabat el temps: valor sense sentit, la iteració es descartarà
+        }
         int bestVal = -INF;
         ++nodes; 
         
@@ -115,6 +168,9 @@ public class MyPlayer implements IPlayer, IAuto {
             GameStatus fill = new GameStatus(s);
             fill.movePiece(m);
             int val = min(fill, depth - 1, alfa, beta);
+            if (timeoutReached) {
+                return 0;
+            }
             bestVal = Math.max(bestVal, val);
             alfa = Math.max(alfa, bestVal);
             if (alfa >= beta) {
@@ -125,7 +181,9 @@ public class MyPlayer implements IPlayer, IAuto {
     }
     
     private int min(GameStatus s, int depth, int alfa, int beta) {
-        // TODO (README 2.2): copia el teu min() i adapta'l.
+        if (timeoutReached) {
+            return 0;                          // s'ha acabat el temps: valor sense sentit, la iteració es descartarà
+        }
         int bestVal = INF;
         ++nodes; 
 
@@ -140,6 +198,9 @@ public class MyPlayer implements IPlayer, IAuto {
             GameStatus fill = new GameStatus(s);
             fill.movePiece(m);
             int val = max(fill, depth - 1, alfa, beta);
+            if (timeoutReached) {
+                return 0;
+            }
             bestVal = Math.min(bestVal, val);
             beta = Math.min(beta, bestVal);
             if (alfa >= beta) {
