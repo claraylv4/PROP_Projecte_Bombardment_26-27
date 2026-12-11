@@ -16,6 +16,13 @@ import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -261,6 +268,7 @@ public class GameFrame extends JFrame {
         });
         thinking = null;
         if (cancelled || rec.end == null) return;
+        saveLog(rec);
         SwingUtilities.invokeLater(() -> {
             String who = rec.winner == null ? "Taules" : "Guanya " + (rec.winner == PlayerType.PLAYER1 ? a.getName() : b.getName());
             statusLabel.setText("<html>" + who + "<br><small>" + rec.end.text
@@ -272,6 +280,31 @@ public class GameFrame extends JFrame {
         });
         a.close();
         b.close();
+    }
+
+    /** Desa la partida a partides/partida-AAAAMMDD-HHMMSS.txt */
+    private void saveLog(GameRecord rec) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(rec.player1).append(" vs ").append(rec.player2).append('\n');
+        sb.append("Inici: ").append(rec.startFen).append('\n');
+        sb.append("Temps: ").append(rec.timeMs).append(" ms/jugada\n");
+        sb.append("Resultat: ").append(rec.winner == null ? "taules" : rec.winner)
+          .append(" (").append(rec.end.text).append(")\n");
+        if (rec.detail != null) sb.append("Detall: ").append(rec.detail).append('\n');
+        sb.append('\n');
+        int n = 1;
+        for (GameRecord.Ply p : rec.plies) {
+            sb.append(String.format(Locale.ROOT, "%3d %s %-12s %5d ms  prof %2d  nodes %8d  h %.2f%n",
+                    n++, p.mover, p.move, p.elapsedMs, p.depth, p.nodes, p.heuristic));
+        }
+        try {
+            Path dir = Paths.get("partides");
+            Files.createDirectories(dir);
+            String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+            Files.write(dir.resolve("partida-" + stamp + ".txt"), sb.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            System.err.println("No s'ha pogut desar la partida: " + e.getMessage());
+        }
     }
 
     /** Avís de final de partida sobre el tauler: guanyador i motiu. */

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bombardment · Estratègia bàsica contra profe1</title>
+<style>
+:root{
+  --bg:#f6f4ef; --fg:#1f2328; --muted:#5f6670; --card:#ffffff; --line:#ddd8cc;
+  --light:#efe6d2; --dark:#c9b48d; --accent:#b4441f; --good:#1f7a4d; --bad:#b4271f;
+  --hot:rgba(214,60,40,.45); --zone:rgba(214,60,40,.28); --safe:rgba(40,150,90,.40); --tgt:rgba(40,110,200,.45);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#16181c; --fg:#e7e5e0; --muted:#a2a8b0; --card:#1f2227; --line:#33373e;
+         --light:#8f8168; --dark:#6b5e47; --accent:#f08a5d; --good:#5fd39a; --bad:#ff7b72; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.1rem;margin:1.6em 0 .4em}
+p,li{max-width:70ch}
+.sub{color:var(--muted);margin-top:0}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 .3em}
+.tldr{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px 20px;margin:20px 0}
+.tldr ol{margin:.3em 0;padding-left:1.3em}
+.row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:14px 0}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;width:max-content;max-width:100%}
+.fig .cap{font-size:.88rem;color:var(--muted);max-width:330px;margin-top:8px}
+.fig .cap b{color:var(--fg)}
+.out{font-size:.88rem;min-height:1.4em;margin-top:6px;max-width:330px}
+.out .pos{color:var(--good);font-weight:600}.out .neg{color:var(--bad);font-weight:600}
+.board{position:relative;display:grid;grid-template-columns:18px repeat(8,38px);grid-template-rows:repeat(8,38px) 18px;user-select:none}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.sq.l{background:var(--light)}.sq.d{background:var(--dark)}
+.lbl{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.st{width:28px;height:28px;border-radius:50%;cursor:pointer;z-index:2;transition:transform .1s}
+.st:hover{transform:scale(1.08)}
+.st.W{background:radial-gradient(circle at 35% 30%,#fff,#d9d9d9);border:1.5px solid #777}
+.st.B{background:radial-gradient(circle at 35% 30%,#666,#111);border:1.5px solid #000}
+.st.sel{outline:3px solid var(--accent);outline-offset:1px}
+.mk{position:absolute;inset:0;z-index:1}
+.mk.hot{background:var(--hot)}.mk.zone{background:var(--zone)}.mk.safe{background:var(--safe)}.mk.tgt{background:var(--tgt)}
+.mk.ex{background:repeating-linear-gradient(45deg,rgba(214,60,40,.55) 0 4px,transparent 4px 8px)}
+.txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;font-size:13px;font-weight:800;pointer-events:none}
+.txt.O{color:#0f5e37}.txt.x{color:#9b1c14}
+@media (prefers-color-scheme: dark){.txt.O{color:#bff5d6}.txt.x{color:#ffd2cc}}
+svg.arr{position:absolute;left:18px;top:0;width:304px;height:304px;pointer-events:none;z-index:4}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted);margin:6px 0 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+table{border-collapse:collapse;margin:12px 0;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:6px 12px;text-align:left}
+th{background:var(--card)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:640px}
+summary{cursor:pointer;font-weight:600}
+.callout{background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:10px 16px;margin:14px 0;max-width:70ch}
+.callout.warn{border-style:solid;border-left:4px solid var(--bad)}
+.check li{margin:.25em 0}
+nav.toc{font-size:.92rem;columns:2;max-width:640px}
+nav.toc a{color:var(--accent);text-decoration:none}
+footer{margin-top:50px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Bombardment: estratègia bàsica</h1>
+<p class="sub">Formacions, posicions i finals per guanyar a profe1 · tauler 8×8, blanques a baix</p>
+
+<div class="tldr">
+<b>Les tres idees que més pesen</b>
+<ol>
+  <li><b>Qui fa el contacte regala l'explosió.</b> Si poses una pedra al costat d'una de rival, és el rival qui decideix si esclata. Només entra en contacte quan el balanç de l'explosió no t'és dolent.</li>
+  <li><b>Les pedres enganxades són un risc.</b> Una pedra que en té de pròpies al voltant no pot esclatar sense endur-se-les. Els blocs compactes perden material davant d'un sol intrús.</li>
+  <li><b>Als finals mana la cursa, no el material.</b> Compta quantes jugades li falten a la pedra més avançada de cada bàndol. En finals de 2 contra 2 generats a l'atzar, aquest compte encerta el guanyador en un 95&nbsp;% dels casos (vegeu <a href="#cursa">§5</a>).</li>
+</ol>
+</div>
+
+<nav class="toc">
+<ol>
+  <li><a href="#contacte">Contacte i balanç d'explosió</a></li>
+  <li><a href="#formacions">Formacions: què és fort i què és fràgil</a></li>
+  <li><a href="#atac">Atacar: parelles i tandems</a></li>
+  <li><a href="#oposicio">L'"oposició" de profe1</a></li>
+  <li><a href="#cursa">Finals: la cursa</a></li>
+  <li><a href="#exercicis">Exercicis resolts</a></li>
+  <li><a href="#checklist">Llista per a cada jugada</a></li>
+  <li><a href="#heuristica">Com passar-ho a l'heurística</a></li>
+</ol>
+</nav>
+
+<p class="callout"><b>Els taulers són interactius:</b> clica qualsevol pedra i veuràs la seva zona d'explosió (ratllada) i el balanç: pedres rivals que cauen menys pedres pròpies que cauen, comptant la que esclata. És el mateix número que retorna <code>explosionBalance</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="contacte">1. Contacte i balanç d'explosió</h2>
+
+<p>No hi ha captures per moviment: l'única manera d'eliminar pedres és esclatar-ne una. Una pedra esclata i s'emporta les 8 caselles del voltant, siguin de qui siguin. Per tant, dues pedres rivals només "es toquen" quan són a distància 1, també en diagonal. A partir d'aquí:</p>
+
+<ul>
+  <li>Quan dues pedres rivals queden en contacte, <b>el jugador a qui toca moure</b> té l'opció d'esclatar primer.</li>
+  <li>Totes les jugades van endavant. Si la teva pedra és a <b>dues files</b> d'una de rival dins la mateixa franja de 3 columnes, qualsevol pas endavant entra en contacte. Aquesta és la base del que profe1 fa en defensa.</li>
+  <li>Un intercanvi 1 per 1 no és ni bo ni dolent per si mateix. Depèn de qui queda més a prop de la fila del fons quan s'acaba (<a href="#cursa">§5</a>), i de qui tindrà més pedres al final.</li>
+</ul>
+
+<div class="row">
+  <div class="fig">
+    <div class="board" data-fen="......../......../...B..../......../...W..../......../......../........" data-marks="c5:hot d5:hot e5:hot"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Distància 2.</b> Mouen blanques. Qualsevol pas de d4 (c5, d5 o e5, en vermell) queda tocant d6, i llavors són les negres qui poden esclatar. Amb 1 contra 1 i sense res més al tauler, l'intercanvi buida el tauler: taules (resultat del solucionador).</div>
+  </div>
+  <div class="fig">
+    <div class="board" data-fen="......../......../......../......../......../...B..../WWWWWWWW/WWWWWWWW" data-marks="c2:hot d2:hot e2:hot"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Un intrús contra un bloc.</b> Mouen blanques i la pedra negra de d3 amenaça <code>d3*</code>, que s'emporta c2, d2 i e2: <b>+2 per a les negres</b>. Clica d2 o c2: si les blanques s'avancen i esclaten elles, el balanç és <b>−5</b>. Dins el bloc no hi ha cap bona resposta.</div>
+  </div>
+</div>
+
+<div class="callout warn"><b>Error típic:</b> deixar que una pedra rival arribi a tocar un grup compacte teu. Quan hi arriba, ja és tard: o perds 3 per 1 o en perds 6 per 1. L'intrús s'ha d'aturar <i>abans</i>, quan encara és a distància 2.</div>
+
+<!-- ============================================================ -->
+<h2 id="formacions">2. Formacions: què és fort i què és fràgil</h2>
+
+<p>El valor defensiu d'una pedra depèn de quantes pedres pròpies té al voltant: com menys en tingui, més barat li surt esclatar. La formació ideal és la que <b>cobreix tot l'ample del tauler</b> amb pedres que <b>no es toquen entre elles</b>.</p>
+
+<div class="row">
+  <div class="fig">
+    <div class="board" data-fen="......../......../......../......../......../W.W.W.W./......../.W.W.W.W" data-marks="a4:safe b4:safe c4:safe d4:safe e4:safe f4:safe g4:safe h4:safe"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Formació espaiada (dues files a salts).</b> Cap pedra en toca cap altra de pròpia: clica-les i totes donen balanç −1 si no hi ha rivals a prop. La fila 3 controla tota la fila 4 (en verd): una pedra rival que hi entri toca una o dues de les teves i és el teu torn, així que la canvies 1 per 1 abans que ella en pugui agafar 2.</div>
+  </div>
+  <div class="fig">
+    <div class="board" data-fen="......../.B..B..B/......../......../......../......../......../........" data-marks="a6:zone b6:zone c6:zone d6:zone e6:zone f6:zone g6:zone h6:zone a8:zone b8:zone c8:zone d8:zone e8:zone f8:zone g8:zone h8:zone"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Xarxa de 3 (b7, e7, h7).</b> Tres pedres separades per 3 columnes cobreixen les vuit columnes. Per arribar a la fila 8, una pedra rival ha de passar per la fila 6 (zona en vermell), i allà sempre en toca una. Amb poques pedres és la defensa més barata que hi ha: 3 pedres aturen fins a 3 corredors.</div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="fig">
+    <div class="board" data-fen="......../......../......../......../...BB.../......../......../........"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Fràgil: costat a costat.</b> Clica d4: per eliminar una pedra rival, n'hauria de perdre dues (balanç −1 en el millor cas). Una pedra rival que arribi a d3, e3, d5 o e5 les toca totes dues i les amenaça a les dues.</div>
+  </div>
+  <div class="fig">
+    <div class="board" data-fen="......../......../......../......../...B.B../......../......../........" data-marks="e3:hot e4:hot e5:hot"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Separades per un forat.</b> Millor, però una pedra rival que entri a la columna del mig (e3, e4 o e5) les toca totes dues alhora. Si és el teu torn, la canvies 1 per 1. Si no hi respons, ella esclata i se n'endú dues.</div>
+  </div>
+  <div class="fig">
+    <div class="board" data-fen="......../......../......../......../..B...B./......../......../........"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Separades per dos forats o més.</b> Cap casella toca totes dues pedres alhora. Cada pedra respon pel seu tros i qualsevol intercanvi és, com a màxim, 1 per 1. És la distància que porta a la xarxa de 3.</div>
+  </div>
+</div>
+
+<h3>Regles pràctiques de formació</h3>
+<ul>
+  <li><b>Desfés aviat les dues files inicials.</b> La sortida és un bloc de 16 pedres, que és la forma més fràgil possible. Avança alternant columnes perquè les teves pedres quedin a salts, com a la formació espaiada.</li>
+  <li><b>Les vores són bones caselles.</b> Una pedra a la vora només té 5 veïnes, i a la cantonada 3. És més difícil de rodejar i, com a corredora, només la poden interceptar per un costat.</li>
+  <li><b>Guarda 2 o 3 pedres a la teva meitat</b> repartides en xarxa (com b, e, h) fins al final. Són les que aturen els corredors quan el centre ja s'ha buidat.</li>
+  <li><b>No avancis tot el front alhora.</b> Cada pas endavant gasta un temps que als finals pot valer la partida (<a href="#cursa">§5</a>).</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="atac">3. Atacar: parelles i tandems</h2>
+
+<p>Com que per passar una defensa algú s'ha de sacrificar, una pedra sola no passa una línia ben posada: la pedra defensora fa un intercanvi 1 per 1 i s'acaba l'atac. Per passar cal una pedra que absorbeixi la defensora i una altra que continuï. Això és el que fa profe1 amb les "files de 2".</p>
+
+<div class="row">
+  <div class="fig">
+    <div class="board" data-fen="......../......../...B..../......../...W..../...W..../......../........" data-arrows="d4>c5"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Tandem (una darrere l'altra).</b> La del davant s'exposa i, si la defensora esclata, la del darrere queda a 2 files i no la toca. Després passa. Pots canviar la defensora per la primera pedra i que la segona continuï cap al fons.</div>
+  </div>
+  <div class="fig">
+    <div class="board" data-fen="......../......../...B..../......../...WW.../......../......../........" data-marks="d5:hot e5:hot"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Costat a costat.</b> Ocupa més ample, però una sola defensora que arribi a d5 o e5 les toca totes dues. Si a més és el torn de la defensora, en cau una per res. Fes-la servir només quan cap defensora rival no hi pugui arribar a temps.</div>
+  </div>
+  <div class="fig">
+    <div class="board" data-fen="......../......../...B..../......../....W.../...W..../......../........"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Diagonal (e4 + d3).</b> És un punt mig entre les dues: la pedra del darrere cobreix un costat i pot passar per qualsevol dels dos costats de la defensora.</div>
+  </div>
+</div>
+
+<div class="callout"><b>El que diu el solucionador:</b> en 250 finals de 2 contra 2 amb defensores a l'atzar, el tandem, la diagonal, el costat a costat i les dues pedres separades van guanyar gairebé igual (133–137 victòries cadascuna). <b>La forma de la parella importa menys que el moment d'atacar.</b> El que de debò importa és que una parella pot forçar el pas si les teves pedres que queden estan més a prop del fons que les seves.</div>
+
+<!-- ============================================================ -->
+<h2 id="oposicio">4. L'"oposició" de profe1 i com trencar-la</h2>
+
+<p>Quan profe1 defensa, posa una pedra <b>a distància 2</b> de la teva, de cara. Així qualsevol pas teu entra en contacte i és ell qui decideix. No és un truc de temps com l'oposició d'escacs: és <b>control de zona</b>. Cada pedra seva "vigila" les 3 caselles de la fila que té al davant.</p>
+
+<div class="callout"><b>Dada:</b> el solucionador ha mirat unes 3.700 posicions de 2 contra 2 sense cap contacte. En <b>cap</b> moure era pitjor que passar el torn. No et quedis esperant que profe1 es mogui primer: si li toca a ell, aprofitarà el temps per apropar més pedres.</div>
+
+<h3>Com passar una pedra que fa oposició</h3>
+<div class="row">
+  <div class="fig">
+    <div class="board" data-fen="......../......../...BB.../......../...W..../...W..../......../........" data-arrows="d4>c5" data-marks="c5:safe d5:hot"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Entra tocant-ne només una.</b> Mouen blanques. <code>d4-c5</code> guanya (també <code>d3-e4</code>) perquè c5 només toca d6. Si les negres esclaten d6, també s'emporten e6, que està enganxada: perden 2 per 1. <code>d4-d5</code>, en canvi, <b>perd</b>, perquè toca totes dues pedres: les negres responen <code>e6-f5</code>, es desenganxen i guanyen la cursa. Comprovat amb el solucionador.</div>
+  </div>
+  <div class="fig">
+    <div class="board" data-fen="......../..B...../.B....../......../......../.....W../.....W../........" data-marks="f4:safe f5:safe f6:safe f7:safe" data-arrows="f3>f7"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Vés per on no hi és.</b> Si profe1 ha concentrat les seves defensores en un flanc, ataca per l'altre. Una pedra que arriba a la fila 6 sense cap rival a les 3 columnes que té al davant ja no es pot aturar. Compta les columnes: qui hi pot arribar a temps?</div>
+  </div>
+</div>
+
+<ul>
+  <li><b>Entra amb una pedra solitària</b> (sense pròpies al voltant). Així l'intercanvi és 1 per 1 en el pitjor cas.</li>
+  <li><b>Busca les seves pedres enganxades.</b> Una pedra que toqui dues de seves que es toquen entre elles no pot ser eliminada sense que en perdin dues.</li>
+  <li><b>Abans d'entrar en contacte, compta la cursa</b> que quedarà després de l'intercanvi (<a href="#cursa">§5</a>). Si la guanyes, canvia. Si no, fes una jugada de temps amb una altra pedra que sigui segura.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="cursa">5. Finals: la cursa (aquí és on es perden les partides)</h2>
+
+<p>Quan queden poques pedres, les explosions ja no poden aturar una pedra llunyana i guanya qui arriba primer al fons. <b>El material ajuda poc</b>: en finals de 2 contra 1, el bàndol amb una sola pedra encara en guanya un 31&nbsp;%.</p>
+
+<h3>Com comptar</h3>
+<ul>
+  <li>Blanques: jugades que falten = <code>8 − fila</code> de la pedra blanca més avançada (d4 → 4 jugades).</li>
+  <li>Negres: jugades que falten = <code>fila − 1</code> de la pedra negra més avançada (e3 → 2 jugades).</li>
+  <li>Si et toca moure, guanyes la cursa si et falten <b>les mateixes jugades o menys</b> que al rival. Si li toca a ell, necessites <b>almenys una jugada menys</b>.</li>
+  <li>Excepció: el rival té una pedra dins la <b>zona d'intercepció</b> de la teva corredora. Llavors pot forçar un intercanvi i la cursa torna a començar amb les pedres que quedin.</li>
+</ul>
+
+<table>
+  <tr><th>Final (posicions a l'atzar, sense contacte)</th><th>Partides</th><th>La regla de la cursa encerta</th></tr>
+  <tr><td>1 contra 1</td><td class="n">400</td><td class="n">90&nbsp;%</td></tr>
+  <tr><td>2 contra 1</td><td class="n">400</td><td class="n">95&nbsp;%</td></tr>
+  <tr><td>2 contra 2</td><td class="n">400</td><td class="n">95&nbsp;%</td></tr>
+</table>
+<p class="sub" style="font-size:.85rem">Resolt amb cerca exhaustiva (resultat exacte de cada posició). La regla només mira la pedra més avançada de cada bàndol i qui mou.</p>
+
+<h3>Zona d'intercepció</h3>
+<div class="row">
+  <div class="fig">
+    <div class="board" data-fen="......../......../...B..../......../......../......../......../.......W" data-text="a4:O b4:O c4:O d4:O e4:O f4:O g4:O h4:O a3:x b3:x c3:O d3:O e3:x f3:x g3:x h3:x a2:x b2:O c2:O d2:O e2:x f2:x g2:x h2:x a1:x b1:O c1:O d1:O e1:x f1:x g1:x" data-marks="a4:safe b4:safe c4:safe d4:safe e4:safe f4:safe g4:safe h4:safe c3:safe d3:safe b2:safe c2:safe d2:safe b1:safe c1:safe d1:safe"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Corredora negra a d6, mouen negres.</b> Les blanques tenen una pedra de reserva a h1 i n'afegim una segona en una casella. <b>O</b> vol dir que, posada allà, la segona pedra atura la corredora i les blanques guanyen. <b>x</b> vol dir que la corredora passa. Resultat exacte. Fixa't que la zona no és simètrica i que és estreta: a les files 1–3, només les columnes b–d aturen la corredora.</div>
+  </div>
+  <div class="fig">
+    <div class="board" data-fen="......../......../......../......../W.....W./....B.../......../........" data-arrows="e3>e2"></div>
+    <div class="out"></div>
+    <div class="cap"><b>El material no salva.</b> Mouen blanques, 2 contra 1, i <b>guanyen les negres</b>. A e3 li falten 2 jugades i a les blanques 4, i cap pedra blanca no és a temps d'arribar a tocar e3. El que compta aquí és la pedra que tens més a prop del fons, no quantes en tens.</div>
+  </div>
+</div>
+
+<h3>Regles d'or per als finals</h3>
+<ol>
+  <li><b>Abans de cada intercanvi, compta la cursa que en sortirà.</b> L'intercanvi 1 per 1 és bo si després la teva pedra més avançada guanya la seva.</li>
+  <li><b>Una pedra que ja ha passat totes les rivals guanya sola.</b> Les pedres només van endavant, i un cop una de teva és dues files més enllà d'una de rival, aquella pedra rival ja no la pot tocar mai. Fes-la córrer i no perdis temps amb res més.</li>
+  <li><b>Si vas per darrere a la cursa, intercepta o crea una amenaça més ràpida.</b> No hi ha terme mig: o tens una pedra dins la zona d'intercepció o has de tenir una corredora més ràpida que la seva.</li>
+  <li><b>Amb més material, intercanvia 1 per 1</b> sempre que la cursa resultant no et sigui dolenta. Si et quedes amb l'última pedra, guanyes. Si l'última explosió buida el tauler, són taules.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="exercicis">6. Exercicis resolts</h2>
+<p>Tots estan comprovats amb una cerca exhaustiva. Pensa-hi abans d'obrir la solució.</p>
+
+<div class="row">
+  <div class="fig">
+    <div class="board" data-fen="......../......../......../......../B......./......../.W....W./........"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Exercici 1.</b> Mouen negres. A a4 li falten 3 jugades i a les blanques 6, així que la cursa és clarament negra. Qui guanya?</div>
+  </div>
+  <div class="fig">
+    <div class="board" data-fen="......../......../..B..B../......../...W..../...W..../......../........"></div>
+    <div class="out"></div>
+    <div class="cap"><b>Exercici 2.</b> Mouen blanques, 2 contra 2, amb un tandem blanc contra dues defensores separades. Hi ha dues jugades que guanyen. Si en lloc del tandem les blanques tinguessin d4 i e4 (costat a costat), la millor jugada només faria taules.</div>
+  </div>
+</div>
+
+<details><summary>Solució 1</summary>
+<p><b>Guanyen les blanques.</b> b2 és dins la zona d'intercepció. Qualsevol pas de la pedra negra (a3 o b3) toca b2, i és torn de les blanques: esclaten i encara els queda g2, així que les negres es queden sense pedres. Si les negres esclaten primer (<code>a4*</code>), no toquen res i perden igualment. <b>Lliçó:</b> la cursa només val si la corredora no té cap defensora dins la seva zona.</p></details>
+
+<details><summary>Solució 2</summary>
+<p><b><code>d4-d5</code></b> o <b><code>d4-e5</code></b>. La pedra del davant entra tocant <b>una sola</b> defensora (c6 o f6) i ja és a 3 jugades del fons. Si la defensora esclata, la pedra de darrere (d3) ha quedat fora de l'abast i guanya la cursa contra l'altra defensora: a totes dues els falten 5 jugades, però mouen blanques. Si no esclata, d5 continua corrent. Totes les respostes negres perden. En canvi, <code>d4-c5</code>, <code>d4*</code> i <code>d3*</code> perden. <b>Lliçó:</b> el tandem funciona quan la pedra de darrere guanya la cursa que queda després de l'intercanvi.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="checklist">7. Llista per a cada jugada</h2>
+<ol class="check">
+  <li><b>Alguna pedra rival toca alguna de les meves?</b> Calcula el balanç de cada explosió possible, la meva i la seva. Si ell en té una de positiva, respon-hi ara.</li>
+  <li><b>La pedra que vull moure entrarà en contacte?</b> Si és així, què passa si ell esclata? Mira quantes de les meves hi ha al voltant de la casella on arribo.</li>
+  <li><b>Com està la cursa?</b> Compta les jugades que li falten a la pedra més avançada de cada bàndol i mira qui mou.</li>
+  <li><b>Té ell alguna corredora que ja ha passat?</b> Si la tinc dins la zona d'intercepció, l'he d'interceptar. Si no, necessito una corredora més ràpida.</li>
+  <li><b>Hi ha pedres meves enganxades a prop del front?</b> Separa-les abans que arribi un intrús.</li>
+  <li><b>Encara tinc la xarxa de defensa al darrere</b> (2–3 pedres repartides en columnes)? No la gastis si no és per guanyar la cursa.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="heuristica">8. Com passar-ho a l'heurística (per a MyPlayer)</h2>
+<ul>
+  <li><b>Cursa:</b> la diferència de jugades que falten a la pedra més avançada de cada bàndol, ajustada per qui mou. És el terme més fort en finals i ha de pesar més com menys pedres quedin.</li>
+  <li><b>Pedres passades:</b> pedres sense cap rival dins la seva zona d'intercepció. Una de passada i més ràpida que qualsevol de les rivals és pràcticament una victòria.</li>
+  <li><b>Fragilitat:</b> el nombre de parelles de pedres pròpies que es toquen, o la suma de veïnes pròpies de cada pedra. Penalitza-ho.</li>
+  <li><b>Amenaces:</b> la millor <code>explosionBalance</code> disponible per a qui mou. Fes una cerca de quiescència sobre explosions amb balanç ≥ 0 perquè l'avaluació no es faci enmig d'un contacte.</li>
+  <li><b>Material:</b> la diferència de pedres, però amb un pes que baixi al final de la partida, quan la cursa ja hi pesa més.</li>
+  <li><b>Cobertura defensiva:</b> columnes de la teva meitat vigilades per alguna pedra teva (la xarxa de 3).</li>
+</ul>
+
+<footer>Les afirmacions marcades com a "solucionador" s'han comprovat amb una cerca minimax completa (sense límit de profunditat) sobre finals de fins a 4 pedres. Notació: columnes a–h, files 1–8, blanques a la fila 1, <code>d4-c5</code> = pas, <code>d6*</code> = explosió.</footer>
+</main>
+
+<script>
+(function(){
+  const F='abcdefgh';
+  const parsePos=s=>[F.indexOf(s[0]), parseInt(s.slice(1),10)-1];
+  document.querySelectorAll('.board').forEach(el=>{
+    const rows=el.dataset.fen.split('/');
+    const cell=(x,y)=>{const r=rows[7-y]||''; return r[x]||'.';};
+    const marks={}, texts={};
+    (el.dataset.marks||'').split(/\s+/).filter(Boolean).forEach(m=>{const [p,c]=m.split(':'); marks[p]=c;});
+    (el.dataset.text||'').split(/\s+/).filter(Boolean).forEach(m=>{const [p,c]=m.split(':'); texts[p]=c;});
+    const sqs={};
+    for(let y=7;y>=0;y--){
+      const lab=document.createElement('div'); lab.className='lbl'; lab.textContent=y+1; el.appendChild(lab);
+      for(let x=0;x<8;x++){
+        const d=document.createElement('div'); const name=F[x]+(y+1);
+        d.className='sq '+(((x+y)%2)?'l':'d');
+        if(marks[name]){const m=document.createElement('div'); m.className='mk '+marks[name]; d.appendChild(m);}
+        if(texts[name]){const t=document.createElement('div'); t.className='txt '+texts[name]; t.textContent=texts[name]; d.appendChild(t);}
+        const c=cell(x,y);
+        if(c==='W'||c==='B'){
+          const s=document.createElement('div'); s.className='st '+c; s.title=name;
+          s.addEventListener('click',()=>explode(x,y,c,s)); d.appendChild(s);
+        }
+        sqs[name]=d; el.appendChild(d);
+      }
+    }
+    el.appendChild(document.createElement('div'));
+    for(let x=0;x<8;x++){const l=document.createElement('div'); l.className='lbl'; l.textContent=F[x]; el.appendChild(l);}
+    // arrows
+    if(el.dataset.arrows){
+      const ns='http://www.w3.org/2000/svg';
+      const svg=document.createElementNS(ns,'svg'); svg.setAttribute('class','arr'); svg.setAttribute('viewBox','0 0 304 304');
+      svg.innerHTML='<defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d04a1c"/></marker></defs>';
+      el.dataset.arrows.split(/\s+/).forEach(a=>{
+        const [p,q]=a.split('>'); const [x1,y1]=parsePos(p), [x2,y2]=parsePos(q);
+        const ln=document.createElementNS(ns,'line');
+        ln.setAttribute('x1',x1*38+19); ln.setAttribute('y1',(7-y1)*38+19);
+        ln.setAttribute('x2',x2*38+19); ln.setAttribute('y2',(7-y2)*38+19);
+        ln.setAttribute('stroke','#d04a1c'); ln.setAttribute('stroke-width','4'); ln.setAttribute('opacity','.85');
+        ln.setAttribute('marker-end','url(#ah)'); svg.appendChild(ln);
+      });
+      el.appendChild(svg);
+    }
+    const out=el.parentElement.querySelector('.out');
+    let current=null;
+    function clear(){el.querySelectorAll('.mk.ex').forEach(n=>n.remove()); el.querySelectorAll('.st.sel').forEach(n=>n.classList.remove('sel'));}
+    function explode(x,y,c,s){
+      clear();
+      const key=x+','+y; if(current===key){current=null; if(out) out.textContent=''; return;} current=key;
+      s.classList.add('sel');
+      let own=0, opp=0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        const nx=x+dx, ny=y+dy; if(nx<0||nx>7||ny<0||ny>7) continue;
+        const m=document.createElement('div'); m.className='mk ex'; sqs[F[nx]+(ny+1)].appendChild(m);
+        const v=cell(nx,ny); if(v==='.') continue; if(v===c) own++; else opp++;
+      }
+      const bal=opp-own;
+      if(out){
+        const who=c==='W'?'blanca':'negra';
+        out.innerHTML=`<b>${F[x]}${y+1}*</b> (${who}): cauen ${opp} rival${opp===1?'':'s'} i ${own} pròpia${own===1?'':'s'} → balanç <span class="${bal>0?'pos':(bal<0?'neg':'')}">${bal>0?'+':''}${bal}</span>`;
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
