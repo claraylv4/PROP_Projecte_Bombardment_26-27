@@ -17,12 +17,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -282,26 +277,10 @@ public class GameFrame extends JFrame {
         b.close();
     }
 
-    /** Desa la partida a bombardment-player/experiments/partida-AAAAMMDD-HHMMSS.txt */
+    /** Desa la partida a bombardment-player/experiments/partida-AAAAMMDD-HHMMSS.html i .csv */
     private void saveLog(GameRecord rec) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(rec.player1).append(" vs ").append(rec.player2).append('\n');
-        sb.append("Inici: ").append(rec.startFen).append('\n');
-        sb.append("Temps: ").append(rec.timeMs).append(" ms/jugada\n");
-        sb.append("Resultat: ").append(rec.winner == null ? "taules" : rec.winner)
-          .append(" (").append(rec.end.text).append(")\n");
-        if (rec.detail != null) sb.append("Detall: ").append(rec.detail).append('\n');
-        sb.append('\n');
-        int n = 1;
-        for (GameRecord.Ply p : rec.plies) {
-            sb.append(String.format(Locale.ROOT, "%3d %s %-12s %5d ms  prof %2d  nodes %8d  h %.2f%n",
-                    n++, p.mover, p.move, p.elapsedMs, p.depth, p.nodes, p.heuristic));
-        }
         try {
-            Path dir = Paths.get("bombardment-player", "experiments");
-            Files.createDirectories(dir);
-            String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
-            Files.write(dir.resolve("partida-" + stamp + ".txt"), sb.toString().getBytes(StandardCharsets.UTF_8));
+            GameLog.save(rec, Paths.get("bombardment-player", "experiments"), new EngineOptions().graceMs);
         } catch (IOException e) {
             System.err.println("No s'ha pogut desar la partida: " + e.getMessage());
         }
