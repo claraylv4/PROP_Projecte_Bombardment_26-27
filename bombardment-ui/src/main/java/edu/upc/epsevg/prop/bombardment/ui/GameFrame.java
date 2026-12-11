@@ -282,7 +282,7 @@ public class GameFrame extends JFrame {
         b.close();
     }
 
-    /** Desa la partida a partides/partida-AAAAMMDD-HHMMSS.txt */
+    /** Desa la partida a bombardment-player/experiments/partida-AAAAMMDD-HHMMSS.txt */
     private void saveLog(GameRecord rec) {
         StringBuilder sb = new StringBuilder();
         sb.append(rec.player1).append(" vs ").append(rec.player2).append('\n');
@@ -298,7 +298,7 @@ public class GameFrame extends JFrame {
                     n++, p.mover, p.move, p.elapsedMs, p.depth, p.nodes, p.heuristic));
         }
         try {
-            Path dir = Paths.get("partides");
+            Path dir = Paths.get("bombardment-player", "experiments");
             Files.createDirectories(dir);
             String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
             Files.write(dir.resolve("partida-" + stamp + ".txt"), sb.toString().getBytes(StandardCharsets.UTF_8));
