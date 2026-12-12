@@ -1,0 +1,146 @@
+package edu.upc.epsevg.prop.bombardment.player;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import edu.upc.epsevg.prop.bombardment.GameStatus;
+import edu.upc.epsevg.prop.bombardment.PlayerType;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Tests de la heurística v1. FEN: files de dalt (8) a baix (1), W = blanques (PLAYER1, pugen), B = negres.
+ * Els tests d'ordre activen un sol terme (la resta amb pes 0) perquè només es compari aquell aspecte.
+ */
+class HeuristicTest {
+
+    private static final PlayerType W = PlayerType.PLAYER1;
+    private static final PlayerType B = PlayerType.PLAYER2;
+
+    private static int eval(Heuristic h, String fen, PlayerType p) {
+        return h.evaluate(GameStatus.fromFen(fen), p);
+    }
+
+    // ------------------------------------------------------------------ 1. material proporcional
+
+    @Test
+    void ambAvantatgeIntercanviarMillora() {
+        Heuristic h = new Heuristic(10, 0, 0, 0);
+        String tresContraDues = "......../B.....B./......../......../......../......../W..W..W./........ w";
+        String quatreContraTres = "......../B..B..B./......../......../......../......../W.W.W.W./........ w";
+        // Mateixa diferència (+1), menys pedres → val més: la cerca voldrà fer el 1x1.
+        assertTrue(eval(h, tresContraDues, W) > eval(h, quatreContraTres, W));
+    }
+
+    @Test
+    void ambDesavantatgeIntercanviarEmpitjora() {
+        Heuristic h = new Heuristic(10, 0, 0, 0);
+        String duesContraTres = "......../B..B..B./......../......../......../......../W.....W./........ w";
+        String tresContraQuatre = "......../B.B.B.B./......../......../......../......../W..W..W./........ w";
+        assertTrue(eval(h, duesContraTres, W) < eval(h, tresContraQuatre, W));
+    }
+
+    // ------------------------------------------------------------------ 2. amenaça d'explosió
+
+    @Test
+    void intrusContraUnBlocEsUnaAmenaca() {
+        Heuristic h = new Heuristic(0, 8, 0, 0);
+        // A: la blanca de d6 toca c7, d7, e7: d6* s'emporta 3 per 1 (+2). B: la mateixa blanca lluny, a d4.
+        String intrus = "......../..BBB.../...W..../......../......../......../W......./........ w";
+        String lluny = "......../..BBB.../......../......../...W..../......../W......./........ w";
+        assertTrue(eval(h, intrus, W) > eval(h, lluny, W));
+        // Si no és el meu torn, l'amenaça segueix sent bona però val menys (el rival hi pot respondre).
+        String intrusMouNegre = intrus.replace(" w", " b");
+        assertTrue(eval(h, intrus, W) > eval(h, intrusMouNegre, W));
+        assertTrue(eval(h, intrusMouNegre, W) > eval(h, lluny, W));
+    }
+
+    // ------------------------------------------------------------------ 3. fragilitat
+
+    @Test
+    void pedresEnganxadesSonFragils() {
+        Heuristic h = new Heuristic(0, 0, 2, 0);
+        String separades = "......../...B..B./......../......../......../......../..W..W../........ w";
+        String enganxades = "......../...B..B./......../......../......../......../..WW..../........ w";
+        assertTrue(eval(h, separades, W) > eval(h, enganxades, W));
+    }
+
+    // ------------------------------------------------------------------ 4. cursa
+
+    @Test
+    void pedraMesAvancadaGuanyaLaCursa() {
+        Heuristic h = new Heuristic(0, 0, 0, 20);
+        String avancada = "......../....B.../......../...W..../......../......../......../........ w";
+        String endarrerida = "......../....B.../......../......../......../...W..../......../........ w";
+        assertTrue(eval(h, avancada, W) > eval(h, endarrerida, W));
+        assertTrue(eval(h, avancada, W) > 0);
+    }
+
+    @Test
+    void cursaIgualLaGuanyaQuiMou() {
+        Heuristic h = new Heuristic(0, 0, 0, 20);
+        // Blanca a d3 (li falten 5) i negra a e6 (li falten 5).
+        String igual = "......../......../....B.../......../......../...W..../......../........ w";
+        assertTrue(eval(h, igual, W) > 0, "mouen blanques: guanyen la cursa");
+        assertTrue(eval(h, igual.replace(" w", " b"), W) < 0, "mouen negres: la guanyen elles");
+    }
+
+    // ------------------------------------------------------------------ propietats generals
+
+    @Test
+    void simetriaMirall() {
+        Heuristic h = new Heuristic();
+        for (int seed = 0; seed < 200; seed++) {
+            GameStatus s = TestUtils.randomPosition(seed, 10 + seed % 50);
+            assertEquals(h.evaluate(s, W), h.evaluate(TestUtils.mirror(s), B), "seed " + seed + ": " + s.toFen());
+        }
+    }
+
+    @Test
+    void antisimetria() {
+        Heuristic h = new Heuristic();
+        for (int seed = 0; seed < 200; seed++) {
+            GameStatus s = TestUtils.randomPosition(seed, 10 + seed % 50);
+            assertEquals(h.evaluate(s, W), -h.evaluate(s, B), "seed " + seed + ": " + s.toFen());
+        }
+    }
+
+    @Test
+    void posicioInicialNomesValElTorn() {
+        // Tot és simètric excepte qui mou: l'únic que queda és el +1 de temps del terme de cursa.
+        Heuristic h = new Heuristic(10, 8, 2, 20);   // tots els termes actius
+        GameStatus s = new GameStatus(8);
+        assertEquals(new Heuristic(0, 0, 0, 20).evaluate(s, W), h.evaluate(s, W));
+        assertTrue(h.evaluate(s, W) > 0 && h.evaluate(s, W) <= 10);
+    }
+
+    @Test
+    void valorsLlunyDeWin() {
+        Heuristic h = new Heuristic();
+        for (int seed = 0; seed < 200; seed++) {
+            GameStatus s = TestUtils.randomPosition(seed, 10 + seed % 60);
+            assertTrue(Math.abs(h.evaluate(s, W)) < MyPlayer.WIN / 100, "seed " + seed);
+        }
+    }
+
+    // ------------------------------------------------------------------ tàctica amb la cerca (fase 1 en mode heurística v1)
+
+    @Test
+    void guanyaEnUnPas() {
+        // Blanca a d7 amb el camí lliure: d7-d8 (o c8/e8) guanya.
+        GameStatus s = GameStatus.fromFen(".......B/...W..../......../......../......../......../......../........ w");
+        var pm = new MyPlayer("fix", 3).move(s);
+        GameStatus c = new GameStatus(s);
+        c.movePiece(pm.getMove());
+        assertTrue(c.isGameOver() && c.getWinner() == W, "ha jugat " + pm.getMove());
+    }
+
+    @Test
+    void aturaUnaPedraAUnPasDelFons() {
+        // La negra de c2 guanya a la jugada següent; l'única manera d'aturar-la és b1* o d1* (la toquen).
+        GameStatus s = GameStatus.fromFen("B......./......../......../......../......../......../..B...../.W.....W w");
+        var pm = new MyPlayer("fix", 4).move(s);
+        GameStatus c = new GameStatus(s);
+        c.movePiece(pm.getMove());
+        assertEquals(0, c.getPos(2, 1), "la negra de c2 segueix viva després de " + pm.getMove());
+    }
+}

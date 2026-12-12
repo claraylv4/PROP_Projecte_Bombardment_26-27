@@ -78,7 +78,7 @@ class TimeoutTest {
 
     @Test
     void profunditatFixaNoNecessitaTimeout() {
-        PlayerMove pm = new MyPlayer(3).move(new GameStatus(8));
+        PlayerMove pm = new MyPlayer("fix3", 3).move(new GameStatus(8));
         assertEquals(3, pm.getMaxDepthReached());
         assertTrue(new GameStatus(8).isLegal(pm.getMove()));
     }

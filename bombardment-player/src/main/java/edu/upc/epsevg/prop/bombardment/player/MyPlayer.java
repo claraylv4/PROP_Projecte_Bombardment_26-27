@@ -41,24 +41,38 @@ public class MyPlayer implements IPlayer, IAuto {
     private long nodes = 0;
     /** Valor de la millor jugada trobada per l'últim searchRoot() (així searchRoot "retorna" jugada i valor). */
     private int lastRootValue;
+    /** Avaluació de les fulles (els pesos viuen a dins). */
+    private final Heuristic heuristic;
 
     /** Jugador per a la competició: aprofundiment iteratiu limitat pel temps. */
     public MyPlayer() {
         this("PROPlemes", 0);
     }
 
-    /** @param depth &gt; 0: profunditat fixa; &lt;= 0: aprofundiment iteratiu per temps. */
-    public MyPlayer(int depth) {
-        this("PROPlemes", depth);
-    }
-
     public MyPlayer(String name) {
         this(name, 0);
     }
 
+    /**
+     * @param depth &gt; 0: profunditat fixa; &lt;= 0: aprofundiment iteratiu per temps.
+     * (No hi ha MyPlayer(int): PlayerFactory tria el constructor pel nombre d'arguments i es podria confondre amb MyPlayer(String).)
+     */
     public MyPlayer(String name, int depth) {
+        this(name, depth, new Heuristic());
+    }
+
+    /**
+     * Per als challenges i l'ablació: profunditat (&lt;= 0 = IDS) i pesos de la heurística (0 = terme desactivat).
+     * Exemple: {@code MyPlayer(senseCursa,0,10,8,2,0)}.
+     */
+    public MyPlayer(String name, int depth, int wMaterial, int wThreat, int wFragility, int wRace) {
+        this(name, depth, new Heuristic(wMaterial, wThreat, wFragility, wRace));
+    }
+
+    private MyPlayer(String name, int depth, Heuristic heuristic) {
         this.name = name;
         this.fixedDepth = depth;
+        this.heuristic = heuristic;
     }
 
     @Override
@@ -134,8 +148,7 @@ public class MyPlayer implements IPlayer, IAuto {
 
     /** Heurística des del punt de vista de {@code p}. */
     private int evaluate(GameStatus s, PlayerType p) {
-        // TODO: la vostra heurística. Exemple trivial: diferència de pedres.
-        return s.getStoneCount(p) - s.getStoneCount(p.opposite());
+        return heuristic.evaluate(s, p);
     }
 
     /** Valor d'una posició acabada des del punt de vista de {@code jo}. Com més depth queda, abans s'ha acabat. */
