@@ -22,5 +22,6 @@ Obligatòria, encara que no n'hàgiu fet servir (en aquest cas, digueu-ho). Vege
 |---|---|---|
 | p. ex. GitHub Copilot | autocompletat a `MyPlayer.java` | — |
 | p. ex. ChatGPT / Claude | script per fer les gràfiques de profunditat a partir dels CSV | "Fes un script en Python que llegeixi..." |
+| Claude | MoveOrderer.java | Comentam el que fa cada funció d'aquesta classe | 
 
 Valoració breu: en què us ha ajudat i en què no.

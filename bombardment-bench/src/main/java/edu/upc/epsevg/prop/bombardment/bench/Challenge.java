@@ -210,7 +210,21 @@ public final class Challenge {
         }
         h.append("</tbody></table><p class=\"meta\">Dades completes (amb les jugades): fitxer .csv del mateix nom.</p>")
                 .append("</main></body></html>");
-        Files.writeString(f, h.toString(), StandardCharsets.UTF_8);
+        Files.writeString(f, pretty(h.toString()), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Afegeix salts de línia a l'HTML perquè es pugui llegir com a text (el navegador el mostra igual):
+     * una regla CSS per línia i un salt després de cada bloc (fila de taula, caixa, títol...).
+     */
+    static String pretty(String html) {
+        int s = html.indexOf("<style>"), e = html.indexOf("</style>");
+        if (s >= 0 && e > s) {
+            String css = html.substring(s + 7, e).replace("}", "}\n");
+            html = html.substring(0, s + 7) + "\n" + css + html.substring(e);
+        }
+        return html.replaceAll("(<!doctype html>|<head>|</title>|</style>|</head>|<body>|<main>|</h1>|</h2>|</p>"
+                + "|</div>|<ul>|</ul>|</li>|<table>|</thead>|<tbody>|</tr>|</tbody>|</table>|</main>|</body>|</html>)", "$1\n");
     }
 
     private static void tile(StringBuilder h, String label, String value, String sub) {

@@ -1,0 +1,50 @@
+# Índex d'experiments
+
+Una carpeta per etapa. Les partides de la UI (`partida-*.html/.csv`) es desen automàticament en acabar
+cada partida (classe auxiliar `GameLog` a `bombardment-ui`, que no forma part del lliurament).
+Els challenges (`faseN-*.html/.csv`) són còpies de `results/`.
+
+## 000_human_profe1 · exploració manual: humà vs profe1 (sense el nostre jugador)
+
+| Fitxer | Partida | Resultat | Notes |
+|---|---|---|---|
+| `Partides_0.md` | 4 partides Humà vs profe1 (notació a mà) | 1 victòria humana, 3 derrotes | |
+| `partida-20261212-143449` | profe1 (blanques) vs Humà | guanya profe1 | profe1 a **1000 ms**/jugada |
+| `partida-20261212-143741` | profe1 (blanques) vs Humà | guanya profe1 | profe1 a **1000 ms**/jugada |
+
+## 001_minmax_no_ids · v0.1: minimax + alfa-beta, profunditat fixa 4, heurística trivial
+
+| Fitxer | Tipus | Partida | Resultat |
+|---|---|---|---|
+| `fase1-random-20261211-101521` | challenge, `prova-10`, 20 partides, 200 ms | v0.1 vs random | 20-0-0 · **100,0% ± 0,0** · prof. 4,00 · temps màx. 58 ms · 0 incidències |
+| `fase1-profe1-20261211-101721` | challenge, `prova-10`, 20 partides, 200 ms | v0.1 vs profe1 | 3-17-0 · **15,0% ± 8,2** · prof. 4,00 vs 5,17 · temps màx. 53 ms · 0 incidències |
+| `partida-20261211-094517.txt` | UI (format antic, text) | MyPlayer (blanques) vs profe1 | guanya profe1 |
+| `partida-20261211-100350` | UI | Random (blanques) vs MyPlayer | guanya MyPlayer |
+| `partida-20261211-100557` | UI | Humà (blanques) vs MyPlayer | guanya MyPlayer |
+| `partida-20261211-100650` | UI | Humà (blanques) vs MyPlayer | guanya MyPlayer |
+| `partida-20261211-100729` | UI | Humà (blanques) vs MyPlayer | guanya MyPlayer |
+| `partida-20261211-100749` | UI | MyPlayer (blanques) vs profe1 | guanya profe1 |
+
+## 002_minmax_ids · v0.2: aprofundiment iteratiu limitat per temps (commit `0a3f9c9`)
+
+Challenges executats el 16/12 sobre el codi del commit `0a3f9c9`.
+
+| Fitxer | Tipus | Partida | Resultat |
+|---|---|---|---|
+| `tests-v0.2.txt` | `mvn test` | `TimeoutTest` | 5/5 tests correctes |
+| `fase2-profe1-20261216-180405` | challenge, `prova-10`, 20 partides, 200 ms | v0.2 vs profe1 | 4-16-0 · **20,0% ± 9,2** · prof. 6,16 vs 5,31 · temps màx. 215 ms · 0 incidències |
+| `fase2-random-20261216-180528` | challenge, `prova-10`, 20 partides, 200 ms | v0.2 vs random | 20-0-0 · **100,0% ± 0,0** · prof. 5,07 · temps màx. 220 ms · 0 incidències |
+| `partida-20261211-101137` | UI | MyPlayer vs MyPlayer | prof. mitjana 5,83 · temps màx. 210 ms · 0 incidències |
+
+## 003_heuristica_v1 · v0.3: classe `Heuristic` (commit `31cadc6`)
+
+Ablació contra profe1: `prova-50` (50 obertures × 2 colors = 100 partides), 200 ms/jugada, executada el 16/12
+sobre el codi del commit `31cadc6`. Pesos = (material, amenaça, fragilitat, cursa); pes 0 = terme desactivat.
+
+| Fitxer | Tipus | Variant (pesos) | Resultat |
+|---|---|---|---|
+| `tests-v0.3.txt` | `mvn test` | `TimeoutTest` + `HeuristicTest` | 17/17 tests correctes |
+| `fase3-defecte-profe1-20261216-182927` | challenge | **per defecte** (10, 0, 2, 0) | 31-68-1 · **31,5% ± 4,6** · prof. 4,90 vs 5,25 · temps màx. 217 ms · 0 incidències |
+| `fase3-material-profe1-20261216-184822` | challenge | només material (10, 0, 0, 0) | 29-71-0 · **29,0% ± 4,6** · prof. 5,11 vs 5,22 · temps màx. 214 ms · 0 incidències |
+| `fase3-amenaca-profe1-20261216-191211` | challenge | + amenaça (10, 8, 2, 0) | 25-73-2 · **26,0% ± 4,4** · prof. 5,16 vs 5,58 · temps màx. 215 ms · 0 incidències |
+| `fase3-cursa-profe1-20261216-193554` | challenge | + cursa (10, 0, 2, 20) | 15-85-0 · **15,0% ± 3,6** · prof. 4,81 vs 5,47 · temps màx. 213 ms · 0 incidències |

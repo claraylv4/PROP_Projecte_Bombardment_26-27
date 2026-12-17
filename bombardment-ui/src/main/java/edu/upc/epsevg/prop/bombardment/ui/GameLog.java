@@ -34,7 +34,16 @@ final class GameLog {
     }
 
     private static String name(GameRecord rec, PlayerType p) {
-        return p == PlayerType.PLAYER1 ? rec.player1 : rec.player2;
+        return shortName(p == PlayerType.PLAYER1 ? rec.player1 : rec.player2);
+    }
+
+    /** "edu.upc...player.MyPlayer(4)" -> "MyPlayer(4)"; els noms que no són de classe es queden igual. */
+    private static String shortName(String s) {
+        if (s == null) return "";
+        int paren = s.indexOf('(');
+        String cls = paren >= 0 ? s.substring(0, paren) : s;
+        if (!cls.contains(".") || cls.contains(" ")) return s;
+        return cls.substring(cls.lastIndexOf('.') + 1) + (paren >= 0 ? s.substring(paren) : "");
     }
 
     private static String colour(PlayerType p) {
@@ -75,18 +84,18 @@ final class GameLog {
     private static String html(GameRecord rec, String when, long graceMs) {
         PlayerType w = PlayerType.PLAYER1, b = PlayerType.PLAYER2;
         int size = rec.startFen.split(" ")[0].split("/").length;
-        String title = rec.player1 + " vs " + rec.player2;
+        String title = name(rec, w) + " vs " + name(rec, b);
         StringBuilder h = new StringBuilder();
-        h.append("<!doctype html><html lang=\"ca\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" ")
-                .append("content=\"width=device-width,initial-scale=1\"><title>").append(esc(title))
-                .append("</title><style>").append(CSS).append("</style></head><body><main>");
-        h.append("<h1>").append(esc(title)).append("</h1>");
-        h.append("<p class=\"meta\">Blanques: <b>").append(esc(rec.player1)).append("</b> · Negres: <b>")
-                .append(esc(rec.player2)).append("</b><br>Tauler ").append(size).append("×").append(size)
+        h.append("<!doctype html>\n<html lang=\"ca\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" ")
+                .append("content=\"width=device-width,initial-scale=1\">\n  <title>").append(esc(title))
+                .append("</title>\n  <style>\n").append(CSS.replace("}", "}\n")).append("  </style>\n</head>\n<body>\n<main>\n");
+        h.append("<h1>").append(esc(title)).append("</h1>\n");
+        h.append("<p class=\"meta\">Blanques: <b>").append(esc(name(rec, w))).append("</b> · Negres: <b>")
+                .append(esc(name(rec, b))).append("</b><br>Tauler ").append(size).append("×").append(size)
                 .append(" · ").append(rec.timeMs).append(" ms/jugada · ").append(esc(when))
-                .append("<br>Inici: <code>").append(esc(rec.startFen)).append("</code></p>");
+                .append("<br>Inici: <code>").append(esc(rec.startFen)).append("</code></p>\n\n");
 
-        h.append("<div class=\"tiles\">");
+        h.append("<div class=\"tiles\">\n");
         tile(h, "Resultat", result(rec), rec.end.text);
         tile(h, "Plies", String.valueOf(rec.plies.size()), count(rec, w) + " blanques · " + count(rec, b) + " negres");
         tile(h, "Profunditat mitjana", f("%.2f vs %.2f", rec.avgDepth(w), rec.avgDepth(b)), "blanques vs negres");
@@ -94,22 +103,22 @@ final class GameLog {
                 f("total %d vs %d", totalNodes(rec, w), totalNodes(rec, b)));
         tile(h, "Temps mitjà per jugada", f("%.0f vs %.0f ms", avgMs(rec, w), avgMs(rec, b)),
                 f("màxim %d vs %d ms", rec.maxElapsed(w), rec.maxElapsed(b)));
-        h.append("</div>");
+        h.append("</div>\n\n");
 
-        h.append("<h2>Incidències</h2>");
+        h.append("<h2>Incidències</h2>\n");
         incident(h, rec, w, graceMs);
         incident(h, rec, b, graceMs);
 
-        h.append("<h2>Jugades</h2><table><thead><tr><th>#</th><th class=\"l\">Juga</th><th class=\"l\">Jugada</th>")
-                .append("<th>ms</th><th>Prof.</th><th>Nodes</th><th>Heurística</th></tr></thead><tbody>");
+        h.append("\n<h2>Jugades</h2>\n<table>\n<thead><tr><th>#</th><th class=\"l\">Juga</th><th class=\"l\">Jugada</th>")
+                .append("<th>ms</th><th>Prof.</th><th>Nodes</th><th>Heurística</th></tr></thead>\n<tbody>\n");
         int n = 1;
         for (GameRecord.Ply p : rec.plies) {
             h.append(String.format(Locale.ROOT, "<tr><td>%d</td><td class=\"l\">%s</td><td class=\"l\">%s</td>"
-                    + "<td>%d</td><td>%d</td><td>%d</td><td>%.2f</td></tr>", n++, esc(colour(p.mover)),
+                    + "<td>%d</td><td>%d</td><td>%d</td><td>%.2f</td></tr>%n", n++, esc(colour(p.mover)),
                     esc(String.valueOf(p.move)), p.elapsedMs, p.depth, p.nodes, p.heuristic));
         }
-        h.append("</tbody></table><p class=\"meta\">Dades per jugada: fitxer .csv del mateix nom.</p>")
-                .append("</main></body></html>");
+        h.append("</tbody>\n</table>\n<p class=\"meta\">Dades per jugada: fitxer .csv del mateix nom.</p>\n")
+                .append("</main>\n</body>\n</html>\n");
         return h.toString();
     }
 
@@ -124,7 +133,7 @@ final class GameLog {
         h.append("<div class=\"s\">Temps màxim de resposta en una jugada vàlida: ").append(maxMs).append(" ms (límit ")
                 .append(rec.timeMs).append(" + ").append(graceMs).append(" ms de marge)");
         if (rec.timeMs > 0 && maxMs > rec.timeMs + graceMs / 2) h.append(" · <b>aneu just de temps</b>");
-        h.append("</div></div>");
+        h.append("</div></div>\n");
     }
 
     private static String f(String fmt, Object... args) {
@@ -133,7 +142,7 @@ final class GameLog {
 
     private static void tile(StringBuilder h, String label, String value, String sub) {
         h.append("<div class=\"tile\"><div class=\"k\">").append(esc(label)).append("</div><div class=\"v\">")
-                .append(esc(value)).append("</div><div class=\"s\">").append(esc(sub)).append("</div></div>");
+                .append(esc(value)).append("</div><div class=\"s\">").append(esc(sub)).append("</div></div>\n");
     }
 
     private static String esc(String s) {
