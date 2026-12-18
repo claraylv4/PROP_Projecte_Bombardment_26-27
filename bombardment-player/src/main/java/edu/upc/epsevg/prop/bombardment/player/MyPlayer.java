@@ -46,7 +46,8 @@ public class MyPlayer implements IPlayer, IAuto {
 
     private int rootDepth; 
 
-    MoveOrderer orderer = new MoveOrderer(false, false); 
+    /** Ordenació de jugades. Killers i history es poden activar amb el constructor de 4 paràmetres. */
+    private final MoveOrderer orderer;
 
     /** Jugador per a la competició: aprofundiment iteratiu limitat pel temps. */
     public MyPlayer() {
@@ -62,7 +63,7 @@ public class MyPlayer implements IPlayer, IAuto {
      * (No hi ha MyPlayer(int): PlayerFactory tria el constructor pel nombre d'arguments i es podria confondre amb MyPlayer(String).)
      */
     public MyPlayer(String name, int depth) {
-        this(name, depth, new Heuristic());
+        this(name, depth, new Heuristic(), false, false);
     }
 
     /**
@@ -70,13 +71,22 @@ public class MyPlayer implements IPlayer, IAuto {
      * Exemple: {@code MyPlayer(senseCursa,0,10,8,2,0)}.
      */
     public MyPlayer(String name, int depth, int wMaterial, int wThreat, int wFragility, int wRace) {
-        this(name, depth, new Heuristic(wMaterial, wThreat, wFragility, wRace));
+        this(name, depth, new Heuristic(wMaterial, wThreat, wFragility, wRace), false, false);
     }
 
-    private MyPlayer(String name, int depth, Heuristic heuristic) {
+    /**
+     * Per als challenges de l'ordenació: activa o desactiva killers i history (heurística per defecte).
+     * Exemple: {@code MyPlayer(killers,0,true,false)}.
+     */
+    public MyPlayer(String name, int depth, boolean useKillers, boolean useHistory) {
+        this(name, depth, new Heuristic(), useKillers, useHistory);
+    }
+
+    private MyPlayer(String name, int depth, Heuristic heuristic, boolean useKillers, boolean useHistory) {
         this.name = name;
         this.fixedDepth = depth;
         this.heuristic = heuristic;
+        this.orderer = new MoveOrderer(useKillers, useHistory);
     }
 
     @Override
@@ -194,6 +204,10 @@ public class MyPlayer implements IPlayer, IAuto {
             bestVal = Math.max(bestVal, val);
             alfa = Math.max(alfa, bestVal);
             if (alfa >= beta) {
+                if (!m.isExplosion()) {          // les explosions ja s'ordenen pel balanç
+                    orderer.storeKiller(m, ply);
+                    orderer.updateHistory(m, depth);
+                }
                 break;                         // poda beta
             }
         }
@@ -226,6 +240,10 @@ public class MyPlayer implements IPlayer, IAuto {
             bestVal = Math.min(bestVal, val);
             beta = Math.min(beta, bestVal);
             if (alfa >= beta) {
+                if (!m.isExplosion()) {          // les explosions ja s'ordenen pel balanç
+                    orderer.storeKiller(m, ply);
+                    orderer.updateHistory(m, depth);
+                }
                 break;                         // poda alfa
             }
         }

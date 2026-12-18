@@ -1,0 +1,39 @@
+Proves de killers i history (MoveOrderer amb useKillers / useHistory), executades el 2026-12-18 sobre el commit
+7ef87c3 + connexió a MyPlayer: storeKiller(m, ply) i updateHistory(m, depth) quan un pas provoca un tall
+(les explosions no, perquè ja s'ordenen pel balanç), i constructor MyPlayer(nom, depth, killers, history).
+Heurística per defecte (10, 0, 2, 0) a totes les variants.
+
+1) mvn test -> 17/17 correctes (TimeoutTest 5, HeuristicTest 12).
+
+2) Profunditat fixa: v0.4 (sense killers ni history) contra +killers, +history i +killers+history.
+   Les mateixes 93 posicions aleatòries que a tests-v0.4.txt (llavor 42). Cada posició amb un jugador nou
+   (la history només acumula dins de la mateixa cerca). Nodes = suma de les iteracions 1..depth.
+   "Mateix valor" = mateix valor a l'arrel que la v0.4.
+
+| Prof. | Variant | Mateix valor | Nodes mitjans | Diferència vs v0.4 | ms per jugada |
+|---|---|---|---|---|---|
+| 3 | v0.4 | 93/93 | 1.114 | +0,0% | 1,2 |
+| 3 | +killers | 93/93 | 738 | -33,8% | 0,8 |
+| 3 | +history | 93/93 | 840 | -24,5% | 0,8 |
+| 3 | +k+h | 93/93 | 738 | -33,8% | 0,8 |
+| 4 | v0.4 | 93/93 | 4.789 | +0,0% | 5,2 |
+| 4 | +killers | 93/93 | 2.522 | -47,3% | 3,1 |
+| 4 | +history | 93/93 | 2.778 | -42,0% | 3,4 |
+| 4 | +k+h | 93/93 | 2.495 | -47,9% | 3,0 |
+| 5 | v0.4 | 93/93 | 47.816 | +0,0% | 46,3 |
+| 5 | +killers | 93/93 | 19.346 | -59,5% | 19,0 |
+| 5 | +history | 93/93 | 23.566 | -50,7% | 22,9 |
+| 5 | +k+h | 93/93 | 19.225 | -59,8% | 18,8 |
+| 6 | v0.4 | 93/93 | 196.699 | +0,0% | 207,1 |
+| 6 | +killers | 93/93 | 69.013 | -64,9% | 80,8 |
+| 6 | +history | 93/93 | 86.776 | -55,9% | 101,3 |
+| 6 | +k+h | 93/93 | 68.644 | -65,1% | 81,6 |
+
+   - Totes les variants donen el mateix valor que la v0.4 a totes les profunditats: killers i history només
+     canvien l'ordre, no el resultat.
+   - Killers sols: -34% (prof. 3) a -65% (prof. 6). History sola: -25% a -56%. Juntes: pràcticament igual
+     que killers sols (-65,1% vs -64,9% a prof. 6).
+   - A diferència de la v0.4, aquí el temps baixa a totes les profunditats: killers i history són barats
+     (consultar una taula), no com puntuar explosions.
+
+3) Challenges (prova-50, 100 partides, 200 ms; ordinador amb la suspensió bloquejada): vegeu INDEX.md.
