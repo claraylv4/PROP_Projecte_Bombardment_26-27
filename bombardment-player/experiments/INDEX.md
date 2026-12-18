@@ -48,3 +48,19 @@ sobre el codi del commit `31cadc6`. Pesos = (material, amenaça, fragilitat, cur
 | `fase3-material-profe1-20261216-184822` | challenge | només material (10, 0, 0, 0) | 29-71-0 · **29,0% ± 4,6** · prof. 5,11 vs 5,22 · temps màx. 214 ms · 0 incidències |
 | `fase3-amenaca-profe1-20261216-191211` | challenge | + amenaça (10, 8, 2, 0) | 25-73-2 · **26,0% ± 4,4** · prof. 5,16 vs 5,58 · temps màx. 215 ms · 0 incidències |
 | `fase3-cursa-profe1-20261216-193554` | challenge | + cursa (10, 0, 2, 20) | 15-85-0 · **15,0% ± 3,6** · prof. 4,81 vs 5,47 · temps màx. 213 ms · 0 incidències |
+
+## 004_ordenacio_jugades · v0.4: ordenació de jugades (classe `MoveOrderer`)
+
+Ordenació a tots els nodes: PV (millor jugada de la iteració anterior, només a l'arrel), jugades guanyadores,
+explosions per balanç, passos (més a prop del fons primer) i explosions dolentes al final. Killers i history
+desactivats (`new MoveOrderer(false, false)`). Mateixa heurística que la v0.3. Executat el 17/12 sobre els canvis
+posteriors al commit `2ec5c8b`, `prova-50` (100 partides), 200 ms/jugada.
+
+| Fitxer | Tipus | Partida | Resultat |
+|---|---|---|---|
+| `tests-v0.4.txt` | `mvn test` + comparació a profunditat fixa | v0.3 vs v0.4, 93 posicions, prof. 2–6 | 17/17 tests · **mateix valor a l'arrel 100%** · nodes −4% (prof. 2) a **−42% (prof. 6)** |
+| `fase4-ordenacio-profe1-20261217-222243` | challenge | v0.4 vs profe1 | 54-45-1 · **54,5% ± 5,0** · Elo +31 · prof. 5,72 vs 5,40 · temps màx. 212 ms · 0 incidències |
+| `fase4-v04-vs-v03-20261218-000220` | challenge | v0.4 vs v0.3 (cara a cara) | 72-26-2 · **73,0% ± 4,4** · Elo +173 · prof. 5,81 vs 5,12 · 0 incidències (\*) |
+
+(\*) L'ordinador es va suspendre de 22:27 a 23:40 durant la partida 19: d'aquí el temps màxim de 13.456 ms de la v0.4
+i els 5.977 s totals. No és un problema del jugador (la resta de jugades ≤ 213 ms). Sense la partida 19: 72,7%.

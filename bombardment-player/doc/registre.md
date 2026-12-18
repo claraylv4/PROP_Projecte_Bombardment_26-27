@@ -4,7 +4,7 @@ Una entrada per etapa, en ordre cronològic. Cada entrada té data, tag de GitHu
 quines proves s'han fet i amb quin resultat, i els fitxers que ho avalen (a `../experiments/`).
 Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 
-## AAAA-MM-DD · `id push`
+## AAAA-MM-DD · `tag`
 - **Què s'ha fet:** 
 - **Proves:** 
 - **Resultat:** 
@@ -49,13 +49,13 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 `experiments/003_heuristica_v1/fase3-material-profe1-20261216-184822.html` i `.csv`, 
 `experiments/003_heuristica_v1/fase3-amenaca-profe1-20261216-191211.html` i `.csv`, 
 `experiments/003_heuristica_v1/fase3-cursa-profe1-20261216-193554.html` i `.csv`.
-- **Conclusió:** La nostra puntuació ha pujat en comparació a la de l'implementació de IDS, d'un ~20% a un 31.5% (però cal tenir en compte que l'últim cop vam fer testing amb només 20 partides) amb un marge d'error menor (perquè ara hem fet testing amb 100). També aprofundim menys en la cerca, hem passat d'un 6.16 a un 4.90 i guanyem més partides ara, així que una avaluació millor compensa la profunditat que hem perdut. Hem vist com sí que l'heurística és més lenta i fa perdre profunditat. Si treiem fragilitat, la nostra puntuació baixa una mica pero a dins del marge d'error per tant no sabem si ajuda. Si afegim el terme d'amenaça també baixa, a 26% de puntuació i la diferència és semblant a l'error. Si afegim cursa, baixa molt, a la meitat, i la diferència supera l'error (perjudica molt, clarament). Els pesos per defecte (10, 0 ,2, 0) són la millor combinació que tenim. La cursa la deixarem desactivada per redissenyar-la o descartar-la en un futur. Amb l'amenaça i la fragilitat seguirem provant-les en més partides. 
+- **Conclusió:** La nostra puntuació ha pujat en comparació a la de l'implementació de IDS, d'un ~20% a un 31.5% (però cal tenir en compte que l'últim cop vam fer testing amb només 20 partides) amb un marge d'error menor (perquè ara hem fet testing amb 100). També aprofundim menys en la cerca, hem passat d'un 6.16 a un 4.90 i guanyem més partides ara, així que una avaluació millor compensa la profunditat que hem perdut. Hem vist com sí que l'heurística és més lenta i fa perdre profunditat. Si treiem fragilitat, la nostra puntuació baixa una mica pero a dins del marge d'error per tant no sabem si ajuda. Si afegim el terme d'amenaça també baixa, a 26% de puntuació i la diferència és semblant a l'error. Si afegim cursa, baixa molt, a la meitat, i la diferència supera l'error (perjudica molt, clarament). Els pesos per defecte (10 material, 0 ,2 fragility, 0) són la millor combinació que tenim. La cursa la deixarem desactivada per redissenyar-la o descartar-la en un futur. Amb l'amenaça i la fragilitat seguirem provant-les en més partides. 
 
 ## 2026-12-17 · `v0.3.1`
 s'han comentat al codi fragments de l'heuristica pendents de revisar  perque empitjoraven les proves
 
 ## 2026-12-17 · `v0.4`
-- **Què s'ha fet:** Per tal d'assolir més profunditat (que hem scarifiicat amb l'heurística) ordenarem les jugades implementant una nova classe MoveOrderer i mirarem primer les explosions abans que els passos ja que són els moviments més decisiius. Amb sort la profunditat mitjana pujarà i la puntuació també. 
+- **Què s'ha fet:** Per tal d'assolir més profunditat (que hem scarificat amb l'heurística) ordenarem les jugades implementant una nova classe MoveOrderer i mirarem primer les explosions abans que els passos ja que són els moviments més decisiius. Amb sort la profunditat mitjana pujarà i la puntuació també. 
 - **Proves:** 
 - **Resultat:** 
 - **Fitxers:** 

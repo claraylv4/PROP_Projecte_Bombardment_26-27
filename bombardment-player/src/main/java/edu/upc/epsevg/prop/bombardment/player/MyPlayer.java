@@ -44,6 +44,10 @@ public class MyPlayer implements IPlayer, IAuto {
     /** Avaluació de les fulles (els pesos viuen a dins). */
     private final Heuristic heuristic;
 
+    private int rootDepth; 
+
+    MoveOrderer orderer = new MoveOrderer(false, false); 
+
     /** Jugador per a la competició: aprofundiment iteratiu limitat pel temps. */
     public MyPlayer() {
         this("PROPlemes", 0);
@@ -80,6 +84,7 @@ public class MyPlayer implements IPlayer, IAuto {
         timeoutReached = false;
         nodes = 0;
         jo = s.getCurrentPlayer();
+        orderer.newSearch();
 
         List<Move> moves = s.getMoves();
         // Cas trivial: una sola jugada legal, no cal pensar.
@@ -93,6 +98,7 @@ public class MyPlayer implements IPlayer, IAuto {
         int maxDepth = fixedDepth > 0 ? fixedDepth : MAX_DEPTH;
 
         for (int depth = 1; depth <= maxDepth; depth++) {
+            rootDepth = depth; 
             Move candidate = searchRoot(s, depth, bestMove);
             if (timeoutReached) {
                 break;                         // iteració a mitges: el seu "millor" no és fiable, es descarta
@@ -113,9 +119,8 @@ public class MyPlayer implements IPlayer, IAuto {
      */
     private Move searchRoot(GameStatus s, int depth, Move prevBest) {
         List<Move> moves = new ArrayList<>(s.getMoves());   // còpia: no toquem la llista del GameStatus
-        if (prevBest != null && moves.remove(prevBest)) {
-            moves.add(0, prevBest);
-        }
+        orderer.order(moves, s, 0, prevBest);
+
         Move best = moves.get(0);
         int bestVal = -INF;
         int alfa = -INF;
@@ -176,8 +181,10 @@ public class MyPlayer implements IPlayer, IAuto {
         if (depth == 0) {
             return evaluate(s, jo);
         }
-
-        for (Move m : s.getMoves()) {
+        List<Move> moves = s.getMoves(); 
+        int ply = rootDepth - depth; 
+        orderer.order(moves, s, ply, null); 
+        for (Move m : moves) {
             GameStatus fill = new GameStatus(s);
             fill.movePiece(m);
             int val = min(fill, depth - 1, alfa, beta);
@@ -206,8 +213,10 @@ public class MyPlayer implements IPlayer, IAuto {
         if (depth == 0) {
             return evaluate(s, jo);
         }
-
-        for (Move m : s.getMoves()) {
+        List<Move> moves = s.getMoves(); 
+        int ply = rootDepth - depth; 
+        orderer.order(moves, s, ply, null); 
+        for (Move m : moves) {
             GameStatus fill = new GameStatus(s);
             fill.movePiece(m);
             int val = max(fill, depth - 1, alfa, beta);

@@ -1,0 +1,29 @@
+Proves de la v0.4 (ordenació de jugades: MoveOrderer amb PV, jugades guanyadores i explosions per balanç;
+killers i history desactivats). Executades el 2026-12-17 sobre els canvis de MyPlayer posteriors al commit 2ec5c8b.
+
+1) mvn install (tots els mòduls) -> BUILD SUCCESS
+   Tests del jugador: 17/17 correctes (TimeoutTest 5, HeuristicTest 12).
+
+2) Correcció i eficiència a profunditat fixa: v0.3 (commit 2ec5c8b, només ordena l'arrel) contra v0.4.
+   93 posicions aleatòries (llavor 42, entre 4 i 33 jugades aleatòries des de l'inici), MyPlayer(nom, depth).
+   Nodes = suma de totes les iteracions 1..depth (el jugador de profunditat fixa també fa IDS fins a depth).
+   Temps mesurat amb un challenge executant-se en paral·lel en un altre nucli (8 nuclis): orientatiu.
+
+| Prof. | Posicions | Mateix valor arrel | Mateixa jugada | Nodes v0.3 | Nodes v0.4 | Diferència | ms v0.3 | ms v0.4 |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 93 | 93/93 | 85/93 | 102 | 99 | -3,7% | 0,3 | 0,7 |
+| 3 | 93 | 93/93 | 87/93 | 1.229 | 1.114 | -9,4% | 0,9 | 1,2 |
+| 4 | 93 | 93/93 | 88/93 | 5.662 | 4.789 | -15,4% | 4,1 | 5,7 |
+| 5 | 93 | 93/93 | 89/93 | 68.919 | 47.816 | -30,6% | 48,8 | 43,4 |
+| 6 | 93 | 93/93 | 89/93 | 335.983 | 196.699 | -41,5% | 233,9 | 194,7 |
+
+   - Mateix valor a l'arrel en el 100% dels casos: l'ordenació no canvia el resultat del minimax (correcte).
+   - Quan la jugada és diferent, és un empat de valor entre dues jugades (s'agafa la primera de l'ordre).
+   - Menys nodes amb ordenació, i la reducció creix amb la profunditat (-4% a prof. 2, -42% a prof. 6).
+   - Cost per node més alt (puntuar i ordenar cada llista): a prof. 6, ~0,70 us/node (v0.3) vs ~0,99 us/node (v0.4).
+     A profunditats baixes (2-4) la v0.4 és més lenta tot i fer menys nodes; a partir de 5 ja surt a compte.
+
+3) Challenges (prova-50, 100 partides, 200 ms): vegeu els .html/.csv d'aquesta carpeta i INDEX.md.
+   - v0.4 vs profe1: 54-45-1, 54,5% ± 5,0, prof. 5,72 vs 5,40, temps màx. 212 ms, 0 incidències.
+   - v0.4 vs v0.3:   72-26-2, 73,0% ± 4,4, prof. 5,81 vs 5,12, 0 incidències.
+     Suspensió de l'ordinador (22:27-23:40) durant la partida 19: jugada de 13.456 ms no atribuïble al jugador.
