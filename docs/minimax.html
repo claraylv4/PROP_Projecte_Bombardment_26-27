@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Com pensa MyPlayer</title>
+<meta name="claude:search" content="Explicació pas per pas de la cerca del jugador de Bombardment: minimax, poda alfa-beta, aprofundiment iteratiu i contracte de temps, amb el codi Java comentat. Inclou un arbre interactiu per veure la poda jugada a jugada i mesures reals de nodes per profunditat.">
+<style>
+:root{
+ --bg:#f6f4ef; --fg:#1f2328; --muted:#5f6670; --card:#ffffff; --line:#ddd8cc;
+ --accent:#b4441f; --good:#1f7a4d; --bad:#b4271f; --max:#2a5db0; --min:#b4441f; --cut:#9aa0a6;
+ --code:#fbfaf7;
+}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme=light]){ --bg:#16181c; --fg:#e7e5e0; --muted:#a2a8b0; --card:#1f2227; --line:#33373e;
+ --accent:#f08a5d; --good:#5fd39a; --bad:#ff7b72; --max:#7fa8ff; --min:#f08a5d; --cut:#5a6068; --code:#1a1c20; }
+}
+:root[data-theme=dark]{ --bg:#16181c; --fg:#e7e5e0; --muted:#a2a8b0; --card:#1f2227; --line:#33373e;
+ --accent:#f08a5d; --good:#5fd39a; --bad:#ff7b72; --max:#7fa8ff; --min:#f08a5d; --cut:#5a6068; --code:#1a1c20; }
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:0 auto;padding:32px max(16px,4vw) 80px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.08;margin:.2em 0 .2em}
+h2{font-size:1.45rem;margin:2.4em 0 .5em;padding-top:.7em;border-top:1px solid var(--line)}
+h3{font-size:1.1rem;margin:1.6em 0 .4em}
+p,li{max-width:72ch}
+.sub{color:var(--muted);margin-top:0;font-size:1.05rem}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
+p code,li code,td code{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 .3em}
+.codebox{position:relative;margin:14px 0}
+pre{overflow-x:auto;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0;font-size:13.5px;line-height:1.5}
+pre .c{color:var(--muted);font-style:italic}
+pre .k{color:var(--max);font-weight:600}
+pre .h{background:color-mix(in srgb,var(--accent) 16%,transparent);display:inline-block;width:100%}
+.ref{font-size:.82rem;color:var(--muted);margin:4px 0 0}
+.copy{position:absolute;top:8px;right:8px;font:12px system-ui,sans-serif;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;min-height:30px}
+.scroll{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:.92rem;margin:18px 0 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.scroll a{color:var(--accent);text-decoration:none;flex:none}
+.tldr{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px 20px;margin:20px 0}
+.tldr ol{margin:.3em 0;padding-left:1.3em}
+.callout{background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:10px 16px;margin:14px 0;max-width:76ch}
+.callout.warn{border-style:solid;border-left:4px solid var(--bad)}
+/* mapa de crides */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;position:relative}
+.box b{display:block;font-family:ui-monospace,Menlo,monospace;font-size:.95rem}
+.box span{font-size:.86rem;color:var(--muted);display:block;margin-top:4px;line-height:1.4}
+.box.m b{color:var(--max)}.box.n b{color:var(--min)}
+.box .num{display:block;font-size:.75rem;color:var(--muted);margin:0 0 4px}
+/* arbre */
+.demo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:18px 0}
+.demo svg{width:100%;height:auto;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+button.b{font:14px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button.b.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button.b:focus-visible,.copy:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.status{margin-top:10px;min-height:3.2em;font-size:.95rem}
+.counter{font-size:.9rem;color:var(--muted);margin-left:auto}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* barres */
+.bars{margin:16px 0}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;margin:5px 0;font-size:.9rem}
+.bar .t{height:20px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar .t div{height:100%;background:var(--max);border-radius:4px}
+.bar .v{font-variant-numeric:tabular-nums;text-align:right}
+.bar.last .t div{background:var(--accent)}
+/* línia de temps */
+.tl{position:relative;height:56px;margin:26px 0 40px;border-radius:6px;background:var(--line)}
+.tl .seg{position:absolute;top:0;bottom:0;border-radius:6px}
+.tl .lab{position:absolute;top:62px;font-size:.78rem;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.tl .tick{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--fg)}
+.tl .in{position:absolute;top:50%;transform:translateY(-50%);font-size:.78rem;color:#fff;padding-left:6px;white-space:nowrap;overflow:hidden}
+table{border-collapse:collapse;margin:12px 0;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.tw{overflow-x:auto}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:76ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+footer{margin-top:50px;color:var(--muted);font-size:.85rem}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.bar{grid-template-columns:4.5em minmax(0,1fr) 6.5em}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+
+<h1>Com pensa MyPlayer</h1>
+<p class="sub">La cerca del vostre jugador (fases 1 i 2), pas per pas i amb el codi de <code>MyPlayer.java</code>: minimax, poda alfa-beta, aprofundiment iteratiu i el contracte de temps.</p>
+
+<div class="tldr">
+<b>En una frase per peça</b>
+<ol>
+<li><b>Minimax</b>: provem totes les jugades i suposem que el rival sempre triarà la pitjor per a nosaltres. <code>max()</code> és el nostre torn i <code>min()</code> el seu.</li>
+<li><b>Alfa-beta</b>: dona el mateix resultat que el minimax, però deixa de mirar una branca quan ja se sap que ningú la triarà.</li>
+<li><b>Aprofundiment iteratiu (IDS)</b>: cerquem a profunditat 1, 2, 3… fins que s'acaba el temps, i ens quedem la jugada de la darrera profunditat <i>acabada</i>.</li>
+<li><b>Temps</b>: quan el motor crida <code>timeout()</code>, tots els nodes ho veuen i tornen enrere de seguida. La iteració a mitges es llença.</li>
+</ol>
+</div>
+
+<nav class="scroll">
+<a href="#mapa">Mapa</a><a href="#minimax">1. Minimax</a><a href="#valors">2. Valors i victòries</a><a href="#alfabeta">3. Alfa-beta</a><a href="#arrel">4. L'arrel</a><a href="#ids">5. Aprofundiment iteratiu</a><a href="#temps">6. Timeout</a><a href="#constr">7. Constructors</a><a href="#limits">8. Què ens limita</a><a href="#preguntes">Preguntes d'examen</a>
+</nav>
+
+<h2 id="mapa">El mapa: qui crida qui</h2>
+<p>Cada vegada que ens toca, el motor crida <code>move(s)</code>. Tota la resta són funcions auxiliars nostres. Les caixes estan en l'ordre en què es criden: cadascuna crida la següent, i <code>max</code> i <code>min</code> es criden l'una a l'altra.</p>
+<div class="flow">
+ <div class="box"><span class="num">motor</span><b>move(s)</b><span>Bucle d'IDS: profunditat 1, 2, 3… Retorna la jugada.</span></div>
+ <div class="box"><span class="num">×1 per profunditat</span><b>searchRoot(s, d, prev)</b><span>Prova cada jugada de l'arrel. Recorda quina és la millor.</span></div>
+ <div class="box m"><span class="num">torn nostre</span><b>max(s, d, α, β)</b><span>Es queda el valor <i>més alt</i> dels fills. Crida <code>min</code>.</span></div>
+ <div class="box n"><span class="num">torn rival</span><b>min(s, d, α, β)</b><span>Es queda el valor <i>més baix</i> dels fills. Crida <code>max</code>.</span></div>
+ <div class="box"><span class="num">fulles</span><b>evaluate / valorTerminal</b><span>Posició sense acabar: <code>heuristic.evaluate</code>. Posició acabada: ±WIN.</span></div>
+</div>
+<p>I en paral·lel, en <b>un altre fil</b>, el motor espera 200 ms i crida <code>timeout()</code>, que només posa <code>timeoutReached = true</code>.</p>
+
+<h2 id="minimax">1. Minimax: max() i min()</h2>
+<p>Un arbre de jugades té a l'arrel la posició actual, a cada nivell les jugades possibles, i a sota les respostes del rival. Al nostre torn triem la jugada amb el valor més alt. Al torn del rival suposem que triarà la de valor més baixa <b>per a nosaltres</b>, perquè és la millor per a ell.</p>
+<p>Tots els valors es calculen des del punt de vista de <code>jo</code>: positiu vol dir bo per a nosaltres. Per això <code>evaluate(s, jo)</code> sempre rep <code>jo</code>, tant des de <code>max</code> com des de <code>min</code>.</p>
+
+<div class="codebox"><pre><code><span class="k">private int</span> max(GameStatus s, <span class="k">int</span> depth, <span class="k">int</span> alfa, <span class="k">int</span> beta) {
+    <span class="k">if</span> (timeoutReached) {
+        <span class="k">return</span> 0;                    <span class="c">// (A) s'ha acabat el temps → fora</span>
+    }
+    <span class="k">int</span> bestVal = -INF;               <span class="c">// (B) "encara no he trobat res"</span>
+    ++nodes;                           <span class="c">// (C) per a l'informe</span>
+
+    <span class="k">if</span> (s.isGameOver()) {
+        <span class="k">return</span> valorTerminal(s, depth); <span class="c">// (D) algú ja ha guanyat</span>
+    }
+    <span class="k">if</span> (depth == 0) {
+        <span class="k">return</span> evaluate(s, jo);        <span class="c">// (E) no baixem més: heurística</span>
+    }
+
+    <span class="k">for</span> (Move m : s.getMoves()) {
+        GameStatus fill = <span class="k">new</span> GameStatus(s);  <span class="c">// (F) còpia: no espatllem el pare</span>
+        fill.movePiece(m);
+        <span class="k">int</span> val = min(fill, depth - 1, alfa, beta); <span class="c">// (G) ara li toca al rival</span>
+        <span class="k">if</span> (timeoutReached) {
+            <span class="k">return</span> 0;
+        }
+        bestVal = Math.max(bestVal, val);    <span class="c">// (H) em quedo el millor</span>
+        alfa = Math.max(alfa, bestVal);
+        <span class="k">if</span> (alfa &gt;= beta) {
+            <span class="k">break</span>;                         <span class="c">// (I) poda beta</span>
+        }
+    }
+    <span class="k">return</span> bestVal;
+}</code></pre></div>
+<p class="ref">MyPlayer.java, línies 166–194. <code>min()</code> (línies 196–224) és el mirall: comença amb <code>+INF</code>, crida <code>max</code>, es queda el <code>Math.min</code> i actualitza <code>beta</code>.</p>
+
+<div class="tw"><table class="stack">
+<thead><tr><th>Pas</th><th>Què fa</th><th>Per què</th></tr></thead>
+<tbody>
+<tr><td>(A)</td><td>Si s'ha acabat el temps, retorna 0</td><td>Fase 2: sortir en sec (vegeu §6)</td></tr>
+<tr><td>(B)</td><td><code>bestVal = -INF</code></td><td>Qualsevol valor real serà més gran. A <code>min</code> és <code>+INF</code></td></tr>
+<tr><td>(D)</td><td>Partida acabada → <code>valorTerminal</code></td><td>Ha d'anar <b>abans</b> que <code>depth == 0</code>: una victòria a la fulla no s'ha d'avaluar amb l'heurística</td></tr>
+<tr><td>(E)</td><td><code>depth == 0</code> → heurística</td><td>És l'"horitzó": aquí deixem de mirar endavant</td></tr>
+<tr><td>(F)</td><td><code>new GameStatus(s)</code> i <code>movePiece</code></td><td>Cada fill és una còpia: el pare queda intacte per provar la jugada següent</td></tr>
+<tr><td>(G)</td><td>Crida <code>min</code> amb <code>depth - 1</code></td><td>Els torns s'alternen i queda un nivell menys</td></tr>
+</tbody></table></div>
+
+<h2 id="valors">2. Els valors: INF, WIN i valorTerminal</h2>
+<div class="codebox"><pre><code><span class="k">public static final int</span> INF = 1_000_000_000;  <span class="c">// més gran que qualsevol valor real</span>
+<span class="k">public static final int</span> WIN = 1_000_000;      <span class="c">// partida guanyada</span>
+
+<span class="k">private int</span> valorTerminal(GameStatus s, <span class="k">int</span> depth) {
+    PlayerType winner = s.getWinner();
+    <span class="k">if</span> (winner == jo) {
+        <span class="k">return</span> WIN + depth;              <span class="c">// guanyar aviat (queda més depth) val més</span>
+    } <span class="k">else if</span> (winner == jo.opposite()) {
+        <span class="k">return</span> -WIN - depth;             <span class="c">// perdre aviat és el pitjor</span>
+    } <span class="k">else</span> {
+        <span class="k">return</span> 0;                        <span class="c">// taules (explosió que buida el tauler)</span>
+    }
+}</code></pre></div>
+<p class="ref">MyPlayer.java, línies 28–31 i 154–164.</p>
+<ul>
+<li><b>Ordre de mides:</b> l'heurística dona valors de centenars, com a molt. <code>WIN</code> (un milió) fa que guanyar sigui sempre millor que qualsevol posició "bona", i <code>INF</code> (mil milions) és més gran que <code>WIN + depth</code>, així que sempre serveix com a "infinit".</li>
+<li><b>Per què <code>+ depth</code>:</b> <code>depth</code> és el que <i>queda</i> per baixar. Si guanyem a prop de l'arrel, en queda molt: si guanyar en 1 val <code>WIN+5</code>, guanyar en 3 val <code>WIN+3</code>. Així el jugador acaba la partida en lloc de "jugar amb el menjar", i quan perd resisteix tant com pot.</li>
+<li>La vostra guia de fases ho escriu com a <code>WIN − ply</code> (distància a l'arrel). És el mateix ordre: <code>ply</code> i <code>depth</code> sumen la profunditat total de la iteració.</li>
+</ul>
+
+<h2 id="alfabeta">3. La poda alfa-beta, jugada a jugada</h2>
+<p><b>α (alfa)</b> és el millor valor que <i>jo</i> ja tinc garantit en algun camí de dalt. <b>β (beta)</b> és el millor valor que el <i>rival</i> ja té garantit, és a dir, el màxim que em deixarà tenir. Si en algun node <code>α ≥ β</code>, aquella posició no s'arribarà mai a jugar: un dels dos ja té una alternativa millor més amunt. Llavors no cal mirar-ne cap més fill.</p>
+<p>Prova-ho a l'arbre: <b>Següent</b> avança un pas de la cerca, exactament en el mateix ordre que el vostre codi. Les fulles són valors d'<code>evaluate</code>.</p>
+
+<div class="demo">
+ <svg id="tree" viewBox="0 0 640 300" role="img" aria-label="Arbre de minimax de 3 nivells amb poda alfa-beta"></svg>
+ <div class="legend"><span><i style="background:var(--max)"></i>MAX (torn nostre, <code>max()</code>)</span><span><i style="background:var(--min)"></i>MIN (torn rival, <code>min()</code>)</span><span><i style="background:var(--cut)"></i>podat: no es mira</span></div>
+ <div class="status" id="st" aria-live="polite"></div>
+ <div class="controls">
+  <button class="b" id="bPrev">Anterior</button>
+  <button class="b" id="bNext">Següent</button>
+  <button class="b" id="bEnd">Fins al final</button>
+  <button class="b" id="bReset">Reinicia</button>
+  <button class="b on" id="bPrune" aria-pressed="true">Amb poda</button>
+  <button class="b" id="bRand">Altres valors</button>
+  <span class="counter" id="cnt"></span>
+ </div>
+</div>
+
+<div class="callout">Amb els valors inicials, l'alfa-beta mira <b>11 nodes</b> en lloc de 15 i dona el mateix valor a l'arrel. Hi ha dos tipus de tall:
+<ul>
+<li><b>A MAX "A2"</b>: el primer fill val 6 i el MIN de sobre ja té 5 garantit (β = 5). Aquest MAX arribarà com a mínim a 6, i el MIN no el triarà mai. El 9 no es mira.</li>
+<li><b>A MIN "B"</b>: el primer fill val 2 i a l'arrel ja tenim 5 garantit (α = 5). Aquest MIN serà com a màxim 2, i l'arrel no el triarà mai. El subarbre B2 sencer no es mira.</li>
+</ul>
+Com més aviat es troba la millor jugada, més es talla. Per això importa tant l'<b>ordre</b> de les jugades (§4 i fase 4).</div>
+
+<h2 id="arrel">4. L'arrel: searchRoot()</h2>
+<p><code>max</code> i <code>min</code> retornen només un número. A l'arrel, però, necessitem saber <b>quina jugada</b> dona aquest número. Per això l'arrel té una funció pròpia.</p>
+<div class="codebox"><pre><code><span class="k">private</span> Move searchRoot(GameStatus s, <span class="k">int</span> depth, Move prevBest) {
+    List&lt;Move&gt; moves = <span class="k">new</span> ArrayList&lt;&gt;(s.getMoves());   <span class="c">// còpia de la llista</span>
+<span class="h">    <span class="k">if</span> (prevBest != <span class="k">null</span> &amp;&amp; moves.remove(prevBest)) {
+        moves.add(0, prevBest);                  <span class="c">// la millor de la iteració anterior, primer</span>
+    }</span>
+    Move best = moves.get(0);
+    <span class="k">int</span> bestVal = -INF;
+    <span class="k">int</span> alfa = -INF;
+    <span class="k">for</span> (Move m : moves) {
+        GameStatus fill = <span class="k">new</span> GameStatus(s);
+        fill.movePiece(m);
+        <span class="k">int</span> val = min(fill, depth - 1, alfa, INF);  <span class="c">// a l'arrel, β = +∞</span>
+        <span class="k">if</span> (timeoutReached) {
+            <span class="k">break</span>;                               <span class="c">// iteració a mitges</span>
+        }
+        <span class="k">if</span> (val &gt; bestVal) {                       <span class="c">// &gt; estricte: en cas d'empat es queda la primera</span>
+            bestVal = val;
+            best = m;
+        }
+        alfa = Math.max(alfa, bestVal);
+    }
+    lastRootValue = bestVal;                      <span class="c">// per a l'aturada anticipada de move()</span>
+    <span class="k">return</span> best;
+}</code></pre></div>
+<p class="ref">MyPlayer.java, línies 114–137.</p>
+<ul>
+<li><b>És un <code>max</code> que recorda la jugada.</b> Fa el mateix que <code>max()</code>, però a més guarda <code>best</code>. No té <code>break</code> de poda, perquè a l'arrel β és +∞ i <code>α ≥ β</code> no es compleix mai.</li>
+<li><b>La línia ressaltada és la primera ordenació de jugades.</b> La millor jugada a profunditat <i>d−1</i> sol ser també la millor a profunditat <i>d</i>. Si la mirem primer, α puja de seguida i la resta de branques es tallen molt més.</li>
+<li><b>Per què una còpia (<code>new ArrayList</code>):</b> així no modifiquem cap llista que pertanyi al <code>GameStatus</code>.</li>
+<li><b><code>lastRootValue</code>:</b> és la manera de "retornar dues coses". La funció retorna la jugada i deixa el valor en un atribut.</li>
+</ul>
+
+<h2 id="ids">5. Aprofundiment iteratiu: move()</h2>
+<div class="codebox"><pre><code><span class="k">public</span> PlayerMove move(GameStatus s) {
+    timeoutReached = <span class="k">false</span>;
+    nodes = 0;
+    jo = s.getCurrentPlayer();                   <span class="c">// (1) qui som en aquesta jugada</span>
+
+    List&lt;Move&gt; moves = s.getMoves();
+    <span class="k">if</span> (moves.size() == 1) {                     <span class="c">// (2) cas trivial</span>
+        <span class="k">return new</span> PlayerMove(moves.get(0), 0, 0, SearchType.MINIMAX_IDS);
+    }
+
+    Move bestMove = moves.get(0);                <span class="c">// (3) jugada de reserva</span>
+    <span class="k">int</span> lastCompletedDepth = 0;
+    <span class="k">int</span> maxDepth = fixedDepth &gt; 0 ? fixedDepth : MAX_DEPTH;
+
+    <span class="k">for</span> (<span class="k">int</span> depth = 1; depth &lt;= maxDepth; depth++) {
+        Move candidate = searchRoot(s, depth, bestMove);
+        <span class="k">if</span> (timeoutReached) {
+            <span class="k">break</span>;                                 <span class="c">// (4) a mitges → es llença</span>
+        }
+        bestMove = candidate;                    <span class="c">// (5) només les iteracions senceres</span>
+        lastCompletedDepth = depth;
+        <span class="k">if</span> (Math.abs(lastRootValue) &gt;= WIN) {
+            <span class="k">break</span>;                                 <span class="c">// (6) victòria o derrota segura</span>
+        }
+    }
+    <span class="k">return new</span> PlayerMove(bestMove, nodes, lastCompletedDepth, SearchType.MINIMAX_IDS);
+}</code></pre></div>
+<p class="ref">MyPlayer.java, línies 78–107.</p>
+<ol>
+<li><b><code>jo</code> es fixa aquí i no al constructor:</b> el mateix objecte pot jugar amb blanques en una partida i amb negres en una altra.</li>
+<li><b>Cas trivial:</b> amb una sola jugada legal, no cal pensar.</li>
+<li><b>Jugada de reserva:</b> si el temps s'acaba abans de completar fins i tot la profunditat 1, retornem aquesta i mai <code>null</code>. Retornar <code>null</code> faria perdre la partida.</li>
+<li><b>Per què es llença la iteració a mitges:</b> només ha mirat algunes jugades de l'arrel. El seu "millor" és el millor d'aquestes, no de totes, i pot ser pitjor que el de la iteració anterior.</li>
+<li><b>La profunditat que retornem</b> és la de l'última iteració <b>completa</b>. És la "profunditat mitjana" dels informes.</li>
+<li><b>Aturada anticipada:</b> si el valor és ≥ WIN en valor absolut, ja hem vist el final de la partida i mirar més avall no el canviarà. <code>MAX_DEPTH = 64</code> és un límit de seguretat per als finals amb molt poques jugades.</li>
+</ol>
+
+<h3>Per què repetir feina surt barat: nodes reals per iteració</h3>
+<p>Ho he mesurat des de la posició inicial (38 jugades legals) amb la vostra heurística actual. Cada barra és el nombre de nodes que explora aquella iteració, en escala logarítmica:</p>
+<div class="bars" id="bars"></div>
+<p>La iteració de profunditat 6 explora <b>~5,9 vegades</b> més nodes que les 5 anteriors juntes. Repetir les iteracions 1–5 costa, doncs, un <b>~15%</b> del total. A canvi, sempre tenim una jugada acabada a punt, i cada iteració ens diu quina jugada mirar primer a la següent.</p>
+
+<h2 id="temps">6. El contracte de temps: timeout()</h2>
+<div class="codebox"><pre><code><span class="k">private volatile boolean</span> timeoutReached;
+
+<span class="k">@Override</span>
+<span class="k">public void</span> timeout() {
+    timeoutReached = <span class="k">true</span>;        <span class="c">// res més: no ha de fer cap càlcul</span>
+}</code></pre></div>
+<p class="ref">MyPlayer.java, línies 39 i 139–142.</p>
+<p>Hi intervenen <b>dos fils</b>. El de la cerca està dins <code>max</code>/<code>min</code>, i el del motor, en un moment donat, crida <code>timeout()</code>. Aquí:</p>
+<ul>
+<li><b><code>volatile</code></b> obliga la JVM a llegir la variable de la memòria a cada consulta. Sense aquesta paraula, el fil de la cerca podria tenir-ne una còpia vella i no veure mai el canvi.</li>
+<li><b>Es comprova a cada node</b>, a l'inici de <code>max</code>/<code>min</code>, i just després de cada crida recursiva. En pocs microsegons, totes les crides de la pila tornen enrere.</li>
+<li><b>El <code>return 0</code></b> és un valor sense sentit, però no arriba a decidir res: puja fins a <code>searchRoot</code>, que fa <code>break</code>, i <code>move()</code> descarta la iteració sencera.</li>
+</ul>
+<p>Una jugada a la posició inicial, aproximada a partir de les mesures de la secció anterior:</p>
+<div class="tl" id="tl" role="img" aria-label="Línia de temps d'una jugada: iteracions 1 a 5 acabades, la 6 tallada als 200 ms, resposta als 201 ms, límit als 300 ms"></div>
+<div class="callout warn">Si el procés no respon <b>100 ms després</b> de <code>timeout()</code>, el motor el mata i la partida es perd. Al benchmark-1 (200 partides), el pitjor temps ha estat de <b>210 ms</b>.</div>
+
+<h2 id="constr">7. Constructors: profunditat fixa o IDS</h2>
+<div class="codebox"><pre><code><span class="k">public</span> MyPlayer()                     → IDS per temps, nom "PROPlemes"
+<span class="k">public</span> MyPlayer(String name)         → IDS per temps
+<span class="k">public</span> MyPlayer(String name, <span class="k">int</span> depth)   → depth &gt; 0: profunditat fixa (tests)
+<span class="k">public</span> MyPlayer(String name, <span class="k">int</span> depth, <span class="k">int</span> wMat, <span class="k">int</span> wThreat, <span class="k">int</span> wFrag, <span class="k">int</span> wRace)
+                                     → per als challenges: MyPlayer(v1,0,10,0,2,0)</code></pre></div>
+<p class="ref">MyPlayer.java, línies 47–76.</p>
+<p>A profunditat fixa, la cerca fa servir el mateix bucle d'IDS, però parant a <code>fixedDepth</code>. Així els tests proven el codi que juga de veritat.</p>
+<div class="callout warn"><b>No hi ha <code>MyPlayer(int)</code>.</b> <code>PlayerFactory</code> tria el constructor només pel nombre d'arguments, i qualsevol text es pot convertir en <code>String</code>. Amb <code>MyPlayer(4)</code> en un challenge, podria cridar <code>MyPlayer(String)</code> i crear un jugador IDS que es diu "4".</div>
+
+<h2 id="limits">8. Què ens limita ara (i quina fase ho arregla)</h2>
+<div class="tw"><table class="stack">
+<thead><tr><th>Limitació</th><th>On es veu</th><th>Fase</th></tr></thead>
+<tbody>
+<tr><td>Només ordenem a l'arrel. <code>getMoves()</code> dona primer els passos i després les explosions, que són les jugades que més tallen</td><td>Profunditat ~5 amb l'heurística nova, quan amb la diferència de pedres era ~6</td><td>4: ordenació, killers, history</td></tr>
+<tr><td>Cada node crea un <code>GameStatus</code> i una <code>List&lt;Move&gt;</code> nous (~400 ns per node)</td><td>Nodes per segon</td><td>7: rendiment</td></tr>
+<tr><td>Les mateixes posicions per camins diferents es calculen dues vegades</td><td>Nodes repetits</td><td>5–6: Zobrist i taula de transposició</td></tr>
+<tr><td>La cerca s'atura enmig d'un contacte (efecte horitzó)</td><td>Explosions de −2 a la pròpia fila del fons</td><td>8: quiescence</td></tr>
+</tbody></table></div>
+
+<h2 id="preguntes">Preguntes d'examen (amb resposta)</h2>
+<details><summary>Per què <code>isGameOver()</code> es mira abans de <code>depth == 0</code>?</summary><p>Perquè si una fulla és una victòria o una derrota, el seu valor és ±WIN, no el que digui l'heurística. Si es comprovés al revés, una victòria a l'horitzó semblaria una posició qualsevol.</p></details>
+<details><summary>L'alfa-beta pot canviar la jugada triada respecte al minimax?</summary><p>No: amb el mateix ordre de jugades, el valor de l'arrel i la jugada triada són els mateixos. Amb <code>val &gt; bestVal</code> estricte, totes dues versions es queden la primera jugada que arriba al millor valor. Només si canvies l'ordre (per exemple, posant primer la millor de la iteració anterior) es pot quedar una altra jugada <i>empatada</i> amb el mateix valor.</p></details>
+<details><summary>Què passa si <code>timeout()</code> arriba durant la profunditat 1?</summary><p><code>searchRoot</code> fa <code>break</code>, <code>move()</code> veu <code>timeoutReached</code> i surt del bucle sense tocar <code>bestMove</code>. Es retorna la jugada de reserva (la primera de <code>getMoves()</code>) amb profunditat 0.</p></details>
+<details><summary>Per què <code>timeoutReached</code> és <code>volatile</code> i <code>nodes</code> no?</summary><p><code>timeoutReached</code> l'escriu un fil i la llegeix un altre. <code>nodes</code> només el fa servir el fil de la cerca. <code>volatile</code> garanteix que el canvi fet per un fil sigui visible a l'altre.</p></details>
+<details><summary>Per què posar la millor jugada anterior a la posició 0 no canvia el resultat?</summary><p>Perquè minimax mira totes les jugades igualment, sigui quin sigui l'ordre. L'ordre només canvia quantes branques talla l'alfa-beta, és a dir, la velocitat.</p></details>
+<details><summary>Per què <code>WIN + depth</code> i no només <code>WIN</code>?</summary><p>Perquè dues victòries no valen igual. Guanyar en 1 jugada ha de valer més que guanyar en 5, o el jugador podria allargar una partida guanyada i donar opcions al rival. Igualment, una derrota tardana val més que una de ràpida, i així resisteix.</p></details>
+
+<footer>Codi citat de <code>bombardment-player/src/main/java/edu/upc/epsevg/prop/bombardment/player/MyPlayer.java</code>, en l'estat actual del codi, amb l'heurística material 10 + fragilitat 2. Les mesures de nodes i temps s'han fet en aquest ordinador i depenen de la màquina.</footer>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+
+/* ---------- copiar codi ---------- */
+document.querySelectorAll('.codebox').forEach(b=>{
+  const btn=document.createElement('button'); btn.className='copy'; btn.type='button'; btn.textContent='Copia';
+  btn.addEventListener('click',()=>{navigator.clipboard?.writeText(b.querySelector('pre').innerText).then(()=>{btn.textContent='Copiat';setTimeout(()=>btn.textContent='Copia',1200);});});
+  b.appendChild(btn);
+});
+
+/* ---------- barres de nodes per iteració (mesura real, posició inicial) ---------- */
+const iters=[38,147,2362,13025,165232,1058612];
+const maxLog=Math.log10(iters[iters.length-1]);
+$('bars').innerHTML=iters.map((n,i)=>`<div class="bar${i===iters.length-1?' last':''}"><span>prof. ${i+1}</span><div class="t"><div style="width:${(Math.log10(n)/maxLog*100).toFixed(1)}%"></div></div><span class="v">${n.toLocaleString('ca')}</span></div>`).join('');
+
+/* ---------- línia de temps ---------- */
+{
+  const T=320, pct=ms=>(ms/T*100)+'%';
+  const segs=[[0,35,'var(--max)','prof. 1–4'],[35,155,'var(--max)','prof. 5'],[155,200,'var(--accent)','prof. 6 (tallada)'],[200,300,'transparent','']];
+  let h=segs.map(([a,b,c,t])=>`<div class="seg" style="left:${pct(a)};width:${pct(b-a)};background:${c}"><span class="in">${t}</span></div>`).join('');
+  h+=[[0,'0 ms: move()'],[200,'200: timeout()'],[300,'300: el motor mata el procés']].map(([ms,t])=>`<div class="tick" style="left:${pct(ms)}"></div><div class="lab" style="left:${pct(ms)}">${t}</div>`).join('');
+  $('tl').innerHTML=h;
+}
+
+/* ---------- arbre alfa-beta ---------- */
+const W=640,H=300;
+let leafVals=[3,5,6,9,1,2,0,-1];
+let prune=true, events=[], step=0, nodes=[];
+
+function build(){
+  // 3 nivells: MAX (arrel) → MIN → MAX → fulles; branca 2
+  nodes=[]; let id=0;
+  const names=['arrel','A','B','A1','A2','B1','B2'];
+  function mk(level,idx){
+    const n={id:id++,level,idx,kids:[]};
+    nodes.push(n);
+    if(level===3){ n.type='leaf'; n.leaf=idx; n.name=String(leafVals[idx]); return n; }
+    n.type=level%2===0?'max':'min';
+    n.name=level===0?'arrel':level===1?names[1+idx]:names[3+idx];
+    for(let k=0;k<2;k++) n.kids.push(mk(level+1,idx*2+k));
+    return n;
+  }
+  const root=mk(0,0);
+  // posicions
+  nodes.forEach(n=>{ const per=2**n.level; n.x=(n.idx+0.5)*W/per; n.y=30+n.level*80; });
+  return root;
+}
+
+function run(root){
+  events=[]; let count=0;
+  function ab(n,a,b){
+    count++; events.push({t:'enter',n,a,b,count});
+    if(n.type==='leaf'){ const v=leafVals[n.leaf]; events.push({t:'val',n,v,a,b,msg:`Fulla: <code>evaluate</code> = <b>${v}</b>.`}); return v; }
+    const isMax=n.type==='max'; let best=isMax?-Infinity:Infinity;
+    for(let i=0;i<n.kids.length;i++){
+      const v=ab(n.kids[i],a,b);
+      if(isMax){ best=Math.max(best,v); a=Math.max(a,best); } else { best=Math.min(best,v); b=Math.min(b,best); }
+      events.push({t:'upd',n,a,b,best,msg:`${isMax?'MAX':'MIN'} ${n.name}: el fill val ${v} → bestVal = ${best}, ${isMax?'α':'β'} = ${fmt(isMax?a:b)}.`});
+      if(prune && a>=b && i<n.kids.length-1){
+        const rest=n.kids.slice(i+1);
+        events.push({t:'cut',n,rest,a,b,msg:`<b>Poda</b> a ${isMax?'MAX':'MIN'} ${n.name}: α = ${fmt(a)} ≥ β = ${fmt(b)}. ${isMax?'El MIN de sobre no deixarà arribar aquí mai':'El MAX de sobre ja té una cosa millor'}: no es miren ${rest.map(r=>r.type==='leaf'?'la fulla '+r.name:r.name).join(', ')}.`});
+        break;
+      }
+    }
+    events.push({t:'val',n,v:best,a,b,msg:`${isMax?'MAX':'MIN'} ${n.name} retorna <b>${best}</b>.`});
+    return best;
+  }
+  const v=ab(root,-Infinity,Infinity);
+  events.push({t:'done',v,count,msg:`Fet: l'arrel val <b>${v}</b>. S'han visitat <b>${count}</b> de 15 nodes${prune?'':' (sense poda, tots)'}.`});
+}
+const fmt=x=>x===Infinity?'+∞':x===-Infinity?'−∞':x;
+
+function sub(n){ return [n,...n.kids.flatMap(sub)]; }
+
+function draw(){
+  const vis=new Set(), val=new Map(), cut=new Set(); let cur=null, ab=null, msg='Prem <b>Següent</b> per començar per l\'arrel. α = −∞ i β = +∞.';
+  for(let i=0;i<step;i++){
+    const e=events[i];
+    if(e.t==='enter'){ vis.add(e.n.id); cur=e.n; ab=[e.a,e.b]; msg=`Entro a ${e.n.type==='leaf'?'la fulla':e.n.type.toUpperCase()+' '+e.n.name} amb α = ${fmt(e.a)}, β = ${fmt(e.b)}.`; }
+    else { if(e.n) cur=e.n; if(e.a!==undefined) ab=[e.a,e.b]; msg=e.msg; }
+    if(e.t==='val') val.set(e.n.id,e.v);
+    if(e.t==='upd') val.set(e.n.id,e.best);
+    if(e.t==='cut') e.rest.forEach(r=>sub(r).forEach(x=>cut.add(x.id)));
+  }
+  const col=n=>n.type==='max'?'var(--max)':n.type==='min'?'var(--min)':'var(--fg)';
+  let s='';
+  nodes.forEach(n=>n.kids.forEach(k=>{
+    const c=cut.has(k.id); s+=`<line x1="${n.x}" y1="${n.y}" x2="${k.x}" y2="${k.y}" stroke="${c?'var(--cut)':'var(--line)'}" stroke-width="2" ${c?'stroke-dasharray="5 5"':''}/>`;
+  }));
+  nodes.forEach(n=>{
+    const c=cut.has(n.id), v=vis.has(n.id), isCur=cur&&cur.id===n.id;
+    const stroke=c?'var(--cut)':col(n);
+    const fill=c?'var(--bg)':v?'var(--card)':'var(--bg)';
+    if(n.type==='leaf'){
+      s+=`<rect x="${n.x-20}" y="${n.y-16}" width="40" height="32" rx="6" fill="${fill}" stroke="${isCur?'var(--accent)':stroke}" stroke-width="${isCur?3:1.5}" opacity="${c?.5:1}"/>`;
+      s+=`<text x="${n.x}" y="${n.y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${c?'var(--cut)':'var(--fg)'}">${leafVals[n.leaf]}</text>`;
+    } else {
+      const up=n.type==='max';
+      const pts=up?`${n.x},${n.y-22} ${n.x-24},${n.y+16} ${n.x+24},${n.y+16}`:`${n.x},${n.y+22} ${n.x-24},${n.y-16} ${n.x+24},${n.y-16}`;
+      s+=`<polygon points="${pts}" fill="${fill}" stroke="${isCur?'var(--accent)':stroke}" stroke-width="${isCur?3:2}" opacity="${c?.5:1}"/>`;
+      s+=`<text x="${n.x}" y="${n.y+(up?9:2)}" text-anchor="middle" font-size="14" font-weight="700" fill="${c?'var(--cut)':col(n)}">${val.has(n.id)?val.get(n.id):''}</text>`;
+      s+=`<text x="${n.x+30}" y="${n.y-12}" font-size="12" fill="var(--muted)">${n.name}</text>`;
+    }
+  });
+  if(cur&&ab&&cur.type!=='leaf'){ s+=`<text x="${Math.min(cur.x+30,W-90)}" y="${cur.y+22}" font-size="12" fill="var(--accent)" font-weight="600">α ${fmt(ab[0])} · β ${fmt(ab[1])}</text>`; }
+  $('tree').innerHTML=s;
+  $('st').innerHTML=msg;
+  $('cnt').textContent=`Nodes visitats: ${vis.size} de 15`;
+  $('bPrev').disabled=step===0; $('bNext').disabled=step>=events.length;
+}
+
+function reset(){ const r=build(); run(r); step=0; draw(); }
+$('bNext').addEventListener('click',()=>{ if(step<events.length){step++;draw();} });
+$('bPrev').addEventListener('click',()=>{ if(step>0){step--;draw();} });
+$('bEnd').addEventListener('click',()=>{ step=events.length; draw(); });
+$('bReset').addEventListener('click',reset);
+$('bPrune').addEventListener('click',e=>{ prune=!prune; e.currentTarget.classList.toggle('on',prune); e.currentTarget.textContent=prune?'Amb poda':'Sense poda'; e.currentTarget.setAttribute('aria-pressed',prune); reset(); });
+$('bRand').addEventListener('click',()=>{ leafVals=leafVals.map(()=>Math.floor(Math.random()*19)-9); reset(); });
+reset();
+}
+</script>
+</body>
+</html>

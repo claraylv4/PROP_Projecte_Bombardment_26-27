@@ -27,12 +27,12 @@ public class Heuristic {
     /** Nombre de pedres de referència (posició inicial 8x8: 32). Només fixa l'escala. */
     private static final int REF = 32;
     /** Límit del marge de cursa: més enllà, la cursa ja està decidida i no cal que el valor creixi. */
-    private static final int RACE_CAP = 5;
+    //private static final int RACE_CAP = 5;
 
     private final int wMaterial;
-    private final int wThreat;
+   // private final int wThreat;
     private final int wFragility;
-    private final int wRace;
+    //private final int wRace;
 
     /**
      * Pesos per defecte, triats amb l'ablació contra profe1 (prova-50, 100 partides per variant):
@@ -46,9 +46,10 @@ public class Heuristic {
     /** Pes 0 = terme desactivat (per a l'ablació). */
     public Heuristic(int wMaterial, int wThreat, int wFragility, int wRace) {
         this.wMaterial = wMaterial;
-        this.wThreat = wThreat;
+        //this.wThreat = wThreat;
         this.wFragility = wFragility;
-        this.wRace = wRace;
+        
+        //this.wRace = wRace;
     }
 
     /** Valor de la posició des del punt de vista de {@code p}. Positiu = bo per a {@code p}. */
@@ -112,18 +113,18 @@ public class Heuristic {
         int material = wMaterial * (mine - theirs) * REF / total;
 
         // 2. Amenaces: qui mou compta x2 i l'altre x1 (= sencera i meitat). Mateixa escala que el material.
-        int threatRaw = pMoves ? 2 * bestBalMine - bestBalTheirs : bestBalMine - 2 * bestBalTheirs;
-        int threat = wThreat * threatRaw * REF / (2 * total);
+        //int threatRaw = pMoves ? 2 * bestBalMine - bestBalTheirs : bestBalMine - 2 * bestBalTheirs;
+        //int threat = wThreat * threatRaw * REF / (2 * total);
 
         // 3. Fragilitat.
         int fragility = -wFragility * (pairsMine - pairsTheirs) / 2;
 
         // 4. Cursa. Si mou p, guanya la cursa amb distMine <= distTheirs; si no, necessita distMine < distTheirs.
         //    margin = 2·(distTheirs - distMine) ± 1: positiu si p guanya la cursa, i antisimètric.
-        int margin = 2 * (distTheirs - distMine) + (pMoves ? 1 : -1);
-        margin = Math.max(-2 * RACE_CAP, Math.min(2 * RACE_CAP, margin));
-        int race = wRace * margin * (REF / 2) / total;
+        //int margin = 2 * (distTheirs - distMine) + (pMoves ? 1 : -1);
+        //margin = Math.max(-2 * RACE_CAP, Math.min(2 * RACE_CAP, margin));
+        //int race = wRace * margin * (REF / 2) / total;
 
-        return material + threat + fragility + race;
+        return material + fragility;
     }
 }
