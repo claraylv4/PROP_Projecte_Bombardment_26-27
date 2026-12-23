@@ -90,3 +90,63 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
   Al cara a cara, la v0.4 treu un 73% contra la v0.3, 23 punts per sobre del 50% que donaria un empat. Això és unes cinc vegades l'error (±4,4), així que la v0.4 és clarament millor que la v0.3.
 
   Ara intentarem millorar l'heurística i provar killers i history per separat per veuer què aporten cadascun. 
+
+## 2026-12-18 · `v0.5 killers-history`
+- **Què s'ha fet:** A la versió anterior ja teníem killers i history a la nova classe `MoveOrderer` però estaven desactivats. Ara els hem connectat a la cerca per veure si podem aconseguir més profunditat. Tant `killers` com  `history` aprenen durant la cerca quines jugades provoquen talls, i les posen davant de les branques que venen després. Només les fem servir per als passos, no per les explosions ja que s'ordenen per balanç. Llavors, quan un pas provoca un tall a `max` o `min`, es guarda com a killer i s'actualitza a la `history`. 
+
+A `killers` per cada ply guardem les 2 últimes jugades que han provocat un tall, sense duplicats i amb la més recent primer. La idea és que una jugada que talli una branca probablement també tallarà branques germanes que tenen la mateixa profunditat. Els killers s'esborren al principi de cada moviment perque els ply de la jugada anterior ja no corresponen a les mateixes posicions. 
+
+`history` és una taula origen-destí a la qual es suma `depth^2` cada cop que un pas provoca un tall. Pesa més un tall a prop de l'arrel perquè estalvia més feina. A diferència de killers, `history` es conserva d'una jugada a la següent. A cada `move()` es divideix entre 2, perquè la informació vella pesi menys sense perdre-la del tot. 
+
+Les franges de l'ordenació queden així, de més a menys:
+  i. la millor jugada de la iteració anterior (només a l'arrel);
+  ii. jugades que guanyen immediatament;
+  iii. explosions amb balanç positiu, ordenades pel balanç;
+  iv. primer killer del ply;
+  v. segon killer del ply;
+  vi. la resta de passos, ordenats per la history més un petit extra com més a prop del fons acaben. La history està limitada perquè un pas no passi mai per davant d'un killer;
+  vii. al final, les explosions amb balanç ≤ 0.
+
+Per poder comparar les variants, hem afegit el constructor `MyPlayer(nom, depth, killers, history)`, que activa o desactiva cada tècnica. Totes les variants fan servir l'heurística amb els pesos per defecte (10, 0, 2, 0) i la resta de l'ordenació de la v0.4. 
+
+- **Proves:** 
+  - Tests 17/17 
+  - Tests unitaris (`mvn test`).
+  - versió anterior vs killers, versió anterior vs history, versió anterior vs history+killers, 93 posicions aleatòries, llavor 42, profunditats 3 a 6, comparació de valor a l'arrel, nodes i ms.
+  - challenges: 3 versions contra profe1 i 2 cara a cara contra la versió anterior. 100 partides cadascun (prova-50), a 200 ms. 
+- **Resultat:** 
+  - Profunditat fixa:
+    - el valor a l'arrel és idèntic en 93/93 posicions a totes les profunditats;
+    - a profunditat 6, els nodes baixen un −65% amb killers, un −56% amb history i un −65% amb k+h (k+h ≈ killers sols);
+    - a diferència de la v0.4, el temps baixa a totes les profunditats: a prof. 6 passa de 207 a 81 ms amb killers.
+  - Nodes per partida: 175k amb killers, 180k amb history i 163k amb k+h, contra 204k de la v0.4.
+  - Desempats:
+    - en el 79% de les posicions hi ha més d'una jugada amb el millor valor (4,4 de mitjana);
+    - amb el mateix jugador durant tota la partida, la variant amb killers tria la mateixa jugada que la v0.4 en el 100% dels casos, i les variants amb history en el ~90%.
+
+| Variant | Rival | V-D-T | Puntuació | Elo | Prof. (nostra vs rival) |
+|---|---|---|---|---|---|
+| +killers | profe1 | 46-53-1 | 46,5% ± 5,0 | −24 | 5,89 vs 5,40 |
+| +history | profe1 | 41-58-1 | 41,5% ± 4,9 | −60 | 5,65 vs 5,41 |
+| +k+h | profe1 | 38-59-3 | 39,5% ± 4,8 | −74 | 5,95 vs 5,55 |
+| +killers | v0.4 | 43-54-3 | 44,5% ± 4,9 | −38 | 6,15 vs 6,04 |
+| +k+h | v0.4 | 38-62-0 | 38,0% ± 4,9 | −85 | 5,91 vs 5,83 |
+
+Referència: v0.4 vs profe1 = 54-45-1, 54,5% ± 5,0, prof. 5,72 vs 5,40. Temps màxim 212–216 ms, cap incidència.
+
+- **Fitxers:** 
+`experiments/005_killers_history/tests-v0.5.txt`
+`experiments/005_killers_history/fase5-killers-profe1-20261218-121406.html` i `csv`
+`experiments/005_killers_history/fase5-history-profe1-20261218-123832.html` i `csv`
+`experiments/005_killers_history/fase5-kh-profe1-20261218-130329.html` i `csv`
+`experiments/005_killers_history/fase5-kh-vs-v04-20261218-132856.html` i `csv`
+`experiments/005_killers_history/fase5-killers-vs-v04-20261218-135608.html` i `csv`
+- **Conclusió:** 
+`killers` i `history` són correctes i eficients. El valor de l'arrel no canvia i estalvien més nodes que l'ordenació de la v0.4, amb un cost molt baix (consultar taula). Tot i així, no fan guanyar més: 
+- Killers contra profe1: 46,5 contra 54,5. La diferència és de 8 punts i l'error combinat és d'uns ±7, així que no és significativa.
+- K+h contra profe1: 39,5 contra 54,5. Són 15 punts, així que sí que és significativa.
+- Cara a cara: killers treu un 44,5%, a 1,1 vegades l'error del 50%, i no és significatiu. K+h treu un 38%, a 2,4 vegades l'error, i no aporten res.
+La `history` empitjora perquè hi ha molts empats a l'arrel i el desempat el decideix l'ordre de les jugades. A la versió anterior, el desempat era l'extra d'avanç. La history passa per davant d'aquest extra i canvia la jugada triada en aproximadament 1 de cada 10 jugades a favor dels passos que avancen menys. A més, la history es conserva entre jugades, cosa que no passava a les proves de profunditat fixa (un jugador nou a cada posició): per això allà no es veia cap diferència. 
+
+En el cas de killers, a la mateixa profunditat decideix exactament igual que la versió anterior i arriba una mica més avall (ara 6.15 abans 6.04). Per tant, l'única diferència possible ve de les jugades on arriba a una altra profunditat. O bé és soroll, o aprofundir un nivell més no sempre ajuda amb aquesta heurística. 
+Amb tot això, el jugador per defecte continua sent la v0.4, sense killers ni history. Podem millorar no fent servir la history a l'arrel o mantenir l'avanç com a desempat principal, o també quedar-se només amb els killers i tornar-los a provar quan l'heurística sigui millor. 

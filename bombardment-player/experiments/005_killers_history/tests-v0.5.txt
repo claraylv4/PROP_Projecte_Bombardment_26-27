@@ -36,4 +36,29 @@ Heurística per defecte (10, 0, 2, 0) a totes les variants.
    - A diferència de la v0.4, aquí el temps baixa a totes les profunditats: killers i history són barats
      (consultar una taula), no com puntuar explosions.
 
-3) Challenges (prova-50, 100 partides, 200 ms; ordinador amb la suspensió bloquejada): vegeu INDEX.md.
+3) Challenges (prova-50, 100 partides, 200 ms; ordinador amb la suspensió bloquejada, systemd-inhibit):
+
+| Variant | Rival | V-D-T | Puntuació | Elo | Prof. (nostra vs rival) | Temps màx. | Incidències |
+|---|---|---|---|---|---|---|---|
+| +killers | profe1 | 46-53-1 | 46,5% ± 5,0 | -24 | 5,89 vs 5,40 | 214 ms | cap |
+| +history | profe1 | 41-58-1 | 41,5% ± 4,9 | -60 | 5,65 vs 5,41 | 214 ms | cap |
+| +k+h | profe1 | 38-59-3 | 39,5% ± 4,8 | -74 | 5,95 vs 5,55 | 214 ms | cap |
+| +killers | v0.4 | 43-54-3 | 44,5% ± 4,9 | -38 | 6,15 vs 6,04 | 214 / 214 ms | cap |
+| +k+h | v0.4 | 38-62-0 | 38,0% ± 4,9 | -85 | 5,91 vs 5,83 | 212 / 216 ms | cap |
+(referència, v0.4 vs profe1 a 004: 54-45-1, 54,5% ± 5,0, prof. 5,72 vs 5,40)
+
+   Nodes per partida: killers 174.738, history 179.867, k+h 162.639 (v0.4 a 004: 203.772; profe1 ~400.000).
+
+4) Per què les variants no milloren tot i fer menys nodes: comprovació dels desempats.
+   a) Empats a l'arrel (188 posicions aleatòries, llavor 7, prof. 4, valor exacte de cada jugada de l'arrel):
+      en 148 posicions (79%) hi ha més d'una jugada amb el millor valor (4,4 de mitjana). Quina es tria
+      depèn de l'ordre: és la primera que arriba al millor valor.
+   b) Jugador nou a cada posició (prof. 4): v0.4 i k+h trien la mateixa jugada en 188/188 posicions.
+   c) El mateix objecte jugador durant tota una partida (12 partides a l'atzar, 137 jugades, prof. 4),
+      comparat amb una v0.4 nova a cada jugada:
+        +killers  mateixa jugada 137/137 (100%)   avanç mitjà de la jugada triada 3,27 vs 3,27
+        +history  mateixa jugada 124/137 (91%)    avanç mitjà 3,24 vs 3,27
+        +k+h      mateixa jugada 123/137 (90%)    avanç mitjà 3,23 vs 3,27
+      Els killers s'esborren a cada move() i no es guarden a l'arrel: a la mateixa profunditat decideixen
+      exactament igual que la v0.4. La history es conserva entre jugades (només es divideix per 2) i a
+      l'arrel passa per davant del petit extra d'avanç dels passos: canvia el desempat en ~1 de cada 10 jugades.

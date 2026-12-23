@@ -64,3 +64,19 @@ posteriors al commit `2ec5c8b`, `prova-50` (100 partides), 200 ms/jugada.
 
 (\*) L'ordinador es va suspendre de 22:27 a 23:40 durant la partida 19: d'aquí el temps màxim de 13.456 ms de la v0.4
 i els 5.977 s totals. No és un problema del jugador (la resta de jugades ≤ 213 ms). Sense la partida 19: 72,7%.
+
+## 005_killers_history · v0.5: killers i history (`MoveOrderer(useKillers, useHistory)`)
+
+Killers i history connectats als talls de `max`/`min` (només passos) i activables amb el constructor
+`MyPlayer(nom, depth, killers, history)`. Heurística per defecte; la resta de l'ordenació com a la v0.4.
+Executat el 18/12 sobre el commit `7ef87c3` + aquests canvis, `prova-50` (100 partides), 200 ms/jugada,
+amb la suspensió de l'ordinador bloquejada. Referència: v0.4 vs profe1 = 54,5% ± 5,0 (carpeta 004).
+
+| Fitxer | Tipus | Partida | Resultat |
+|---|---|---|---|
+| `tests-v0.5.txt` | `mvn test` + profunditat fixa + desempats | v0.4 vs variants, 93 posicions, prof. 3–6 | 17/17 · **mateix valor 100%** · nodes a prof. 6: killers −65%, history −56%, k+h −65% · history canvia ~10% de les jugades en partida |
+| `fase5-killers-profe1-20261218-121406` | challenge | +killers vs profe1 | 46-53-1 · **46,5% ± 5,0** · prof. 5,89 vs 5,40 · temps màx. 214 ms · 0 incidències |
+| `fase5-history-profe1-20261218-123832` | challenge | +history vs profe1 | 41-58-1 · **41,5% ± 4,9** · prof. 5,65 vs 5,41 · temps màx. 214 ms · 0 incidències |
+| `fase5-kh-profe1-20261218-130329` | challenge | +k+h vs profe1 | 38-59-3 · **39,5% ± 4,8** · prof. 5,95 vs 5,55 · temps màx. 214 ms · 0 incidències |
+| `fase5-kh-vs-v04-20261218-132856` | challenge | +k+h vs v0.4 | 38-62-0 · **38,0% ± 4,9** · prof. 5,91 vs 5,83 · 0 incidències |
+| `fase5-killers-vs-v04-20261218-135608` | challenge | +killers vs v0.4 | 43-54-3 · **44,5% ± 4,9** · prof. 6,15 vs 6,04 · 0 incidències |
