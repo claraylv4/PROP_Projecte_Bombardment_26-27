@@ -4,7 +4,7 @@ Una entrada per etapa, en ordre cronològic. Cada entrada té data, tag de GitHu
 quines proves s'han fet i amb quin resultat, i els fitxers que ho avalen (a `../experiments/`).
 Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 
-## AAAA-MM-DD · `tag`
+## 2026-12-DD · `tag`
 - **Què s'ha fet:** 
 - **Proves:** 
 - **Resultat:** 
@@ -150,3 +150,46 @@ La `history` empitjora perquè hi ha molts empats a l'arrel i el desempat el dec
 
 En el cas de killers, a la mateixa profunditat decideix exactament igual que la versió anterior i arriba una mica més avall (ara 6.15 abans 6.04). Per tant, l'única diferència possible ve de les jugades on arriba a una altra profunditat. O bé és soroll, o aprofundir un nivell més no sempre ajuda amb aquesta heurística. 
 Amb tot això, el jugador per defecte continua sent la v0.4, sense killers ni history. Podem millorar no fent servir la history a l'arrel o mantenir l'avanç com a desempat principal, o també quedar-se només amb els killers i tornar-los a provar quan l'heurística sigui millor. 
+
+## 2026-12-DD · `v0.6 ablació`
+- **Què s'ha fet:** No hem canviat el codi del jugador, és el de la v0.4 amb ordenacióo de jugades sense killers ni history. L'ablació de la tercera entrada es va fer quan la cerca arribava a profunditat 4.9 sense ordenació. Ara que hem aconseguit una profunditat de 5.7, un terme de l'heurística pot valer diferent si la cerca veu més lluny. No vam poder obtenir conclusions molt sòlides de cada camp de l'heurística en la versió v0.3. 
+
+A la versió v0.3 es van provar pesos d'amenaça i cursa de 8 i 20 respectivament i potser el problema era que el pes era massa alt, no el terme en sí. Per això hem provat amenaá amb 3 i cursa amb 5. 
+
+- **Proves:** 
+- mvn test: 17/17. Explica que comproven que el càlcul és correcte, no la força del jugador.
+- 4 challenges contra profe1, de 100 partides cada un (prova-50), a 200 ms, un darrere l'altre i amb la suspensió de l'ordinador bloquejada.
+- La referència és la v0.4 contra profe1, de la carpeta 004, que és el mateix codi.
+
+- **Resultat:** 
+Cap incidència, i el temps màxim per jugada entre 213 i 217 ms.
+
+| Variant | Pesos (mat, ame, fra, cur) | V-D-T | Puntuació | Elo | Prof. (nostra vs profe1) | Temps màx. | v0.3 (mateixa variant) |
+|---|---|---|---|---|---|---|---|
+| **referència v0.4** (17/12) | 10, 0, 2, 0 | 54-45-1 | **54,5% ± 5,0** | +31 | 5,72 vs 5,40 | 212 ms | 31,5% ± 4,6 |
+| només material | 10, 0, 0, 0 | 33-66-1 | **33,5% ± 4,7** | −119 | 6,24 vs 5,50 | 213 ms | 29,0% ± 4,6 |
+| + amenaça | 10, 8, 2, 0 | 45-53-2 | **46,0% ± 5,0** | −28 | 5,95 vs 5,67 | 213 ms | 26,0% ± 4,4 |
+| + amenaça suau | 10, 3, 2, 0 | 55-44-1 | **55,5% ± 5,0** | +38 | 5,91 vs 5,64 | 217 ms | — |
+| + cursa suau | 10, 0, 2, 5 | 35-61-4 | **37,0% ± 4,7** | −92 | 5,70 vs 5,83 | 214 ms | — |
+
+Contra profe1, 100 partides (`prova-50`), 200 ms/jugada, executades una darrere l'altra amb la suspensió de l'ordinador bloquejada. Cap incidència en cap challenge. A la v0.3, la cursa es va provar amb pes 20 (10, 0, 2, 20) i va treure un 15,0% ± 3,6. 
+- **Fitxers:** 
+`/experiments/006_heuristica_ablacio/` 
+`fase6-amenaca-profe1-20261223-165106.csv` i `.html`
+`fase6-amenaca-suau-profe1-20261223-171529.csv` i `.html` 
+`fase6-cursa-suau-profe1-20261223-174031.csv` i `.html`
+`fase6-material-profe1-20261223-162704.csv`i `.html`
+- **Conclusió:**
+  El primer que es veu és que la fragilitat aporta, i ara ho podem demostrar. Si traiem el terme i ens quedem només amb el material, la puntuació contra profe1 baixa del 54,5% de la referència a un 33,5%. Són 21 punts de diferència, amb un error combinat d'uns ±7, és a dir, unes tres vegades l'error. Per tant, la diferència és significativa. És lo més important d'aquesta entrada, perquè a la v0.3 no ho vam poder demostrar. Creiem que el que ha canviat és la profunditat. Amb l'ordenació, la cerca arriba més avall, i a partir d'aquí la fragilitat ja té prou marge per marcar la diferència.
+  
+  Sense fragilitat, la cerca arriba més avall (6,24 contra 5,72), i tot i així treu molta menys puntuació. D'això en traiem que una avaluació millor val més que mig nivell de profunditat. Ara bé, aquesta diferència de profunditat no la podem atribuir al cost de calcular la fragilitat. El codi calcula les parelles de pedres encara que el pes sigui 0, així que el cost és el mateix en els dos casos.
+
+  Amb l'amenaça no podem afirmar res. Amb pes 3 traiem un 55,5%, pràcticament el mateix que la referència (54,5%), i la profunditat tampoc canvia (5,91 contra 5,95). Amb pes 8 baixem a un 46,0%. Comparat amb l'amenaça 3 són 9,5 punts, unes 1,3 vegades l'error, i comparat amb la referència són 8,5 punts. Cap de les dues diferències és significativa. Per tant, no està demostrat que l'amenaça aporti res, ni amb pes 3 ni amb pes 8. Com a molt, amb pes alt sembla que empitjora, però per decidir-ho caldrien més partides.
+
+  La cursa, en canvi, fa mal clarament. Amb pes 5, la puntuació baixa de 54,5% a 37,0%. Són 17,5 punts, unes 2,5 vegades l'error, i per tant és significatiu. Com que a la v0.3 també empitjorava amb pes 20, el problema no és el pes, sinó el disseny del terme. La nostra hipòtesi és que el terme només mira la pedra més avançada. No té en compte si el rival la pot bloquejar o fer esclatar, i això fa que el jugador avanci pedres que després perd.
+
+  Cal tenir en compte les limitacions d'aquestes proves. La referència és d'un altre dia, no s'ha tornat a jugar a la mateixa sessió. Amb 100 partides tenim un error d'uns ±5 punts, que no és prou per veure diferències petites. Només hem jugat amb les obertures prova-50. I els pesos s'han provat a salts, no amb un escombrat fi.
+
+  Amb tot això, mantenim els pesos per defecte de la v0.4 (10, 0, 2, 0). La fragilitat queda demostrada. Cap valor d'amenaça millora la referència de manera significativa, i la cursa empitjora amb qualsevol pes que hem provat.
+
+  Com a propers passos, volem enfrontar la referència a l'amenaça suau amb 200 partides o en un cara a cara directe, per saber si el pes 3 aporta alguna cosa. També hem de decidir si redissenyem la cursa perquè tingui en compte si la pedra està en perill, o si la descartem.

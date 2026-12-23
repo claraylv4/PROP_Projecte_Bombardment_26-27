@@ -35,9 +35,13 @@ public class Heuristic {
     private final int wRace;
 
     /**
-     * Pesos per defecte, triats amb l'ablació contra profe1 (prova-50, 100 partides per variant):
-     * material 10 + fragilitat 2 = 30,5%. Amb amenaça (8) o cursa (20) actives, baixava al 12-24%;
-     * sense fragilitat, al 5%. Amenaça i cursa queden a 0 fins que es redissenyin.
+     * Pesos per defecte (10, 0, 2, 0): material i fragilitat; amenaça i cursa desactivades.
+     * Triats amb les ablacions contra profe1 (prova-50, 100 partides per variant; vegeu doc/registre.md):
+     * <ul>
+     * <li>v0.3 (sense ordenació): per defecte 31,5%; només material 29,0%; + amenaça (8) 26,0%; + cursa (20) 15,0%.</li>
+     * <li>v0.6 (amb l'ordenació de la v0.4): per defecte 54,5%; només material 33,5%; + amenaça (8) 46,0%;
+     * + amenaça (3) 55,5%; + cursa (5) 37,0%.</li>
+     * </ul>
      */
     public Heuristic() {
         this(10, 0, 2, 0);
