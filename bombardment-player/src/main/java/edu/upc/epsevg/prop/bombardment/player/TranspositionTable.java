@@ -11,6 +11,12 @@ import edu.upc.epsevg.prop.bombardment.Move;
  * <p>Implementada amb arrays paral·lels (una posició i en cada array és una entrada) en lloc d'un objecte
  * per entrada: ocupa menys memòria i és més ràpida per al recol·lector d'escombraries.
  *
+ * <p>La millor jugada es guarda codificada com un {@code int}, no com un objecte {@link Move}. Si s'hi
+ * guarden objectes, cada Move sobreviu prou per passar a la zona "vella" del heap; quan després és
+ * reemplaçat ja és escombraria vella, que el recol·lector Serial (el que fa servir la JVM amb una sola CPU)
+ * només allibera amb una neteja completa. Aquestes neteges completes aturaven el jugador més de 100 ms
+ * cada ~50 partides (HUNG). Amb només arrays de primitius, els Move moren joves i això no passa.
+ *
  * <p>La taula només guarda i retorna informació. MyPlayer decideix què guarda, com ajusta els valors
  * i com utilitza les dades que llegeix.
  */
@@ -34,16 +40,27 @@ public class TranspositionTable {
      */
     private final int indexMask;
 
+    /** Codi de "cap jugada" (per exemple, un node sense fills). Cap jugada real s'ha de codificar com a 0. */
+    private static final int NO_MOVE = 0;
+    /** Cada coordenada del tauler té un valor entre 0 i 15. */
+    private static final int COORDINATE_BASE = 16;
+    /** Valors utilitzats per col·locar cada coordenada en una posició del codi. */
+    private static final int FROM_X_PLACE_VALUE = COORDINATE_BASE * COORDINATE_BASE * COORDINATE_BASE;
+    private static final int FROM_Y_PLACE_VALUE = COORDINATE_BASE * COORDINATE_BASE;
+    private static final int TO_X_PLACE_VALUE = COORDINATE_BASE;
+    /** Els codis d'explosió comencen per aquest valor; els codis de pas són menors. */
+    private static final int EXPLOSION_CODE_START = FROM_X_PLACE_VALUE * COORDINATE_BASE;
+
     /** Arrays paral·lels: l'entrada i és (keys[i], values[i], depths[i], flags[i], moves[i]). */
     private final long[] keys;
     private final int[] values;
     private final byte[] depths;
     private final byte[] flags;
-    private final Move[] moves;
+    private final int[] moves;      // jugada codificada amb encode(); NO_MOVE si no n'hi ha
 
     /**
-     * Límit de mida: cada entrada ocupa uns 18 bytes (key 8 + value 4 + depth 1 + flag 1 + referència a la
-     * jugada ~4), així que 2^24 entrades són ~300 MB, ja prop del que és raonable amb -Xmx1g.
+     * Límit de mida: cada entrada ocupa 18 bytes (key 8 + value 4 + depth 1 + flag 1 + jugada codificada 4),
+     * així que 2^24 entrades són ~300 MB, ja prop del que és raonable amb -Xmx1g.
      * Mides pensades per al jugador: 2^20 (~19 MB) o 2^22 (~75 MB).
      */
     private static final int MAX_ENTRIES = 1 << 24;
@@ -70,7 +87,7 @@ public class TranspositionTable {
         this.values = new int[numberOfEntries];
         this.depths = new byte[numberOfEntries];
         this.flags = new byte[numberOfEntries];
-        this.moves = new Move[numberOfEntries];
+        this.moves = new int[numberOfEntries];
     }
 
     /**
@@ -103,13 +120,19 @@ public class TranspositionTable {
         values[i] = value;
         depths[i] = (byte) depth;   // cap en un byte: MAX_DEPTH = 64
         flags[i] = flag;
-        moves[i] = best;
+        if (best == null) {
+            moves[i] = NO_MOVE;
+        } else {
+            moves[i] = encode(best);
+        }
     }
 
     /** Buida la taula (per exemple si canvia el jugador "jo", perquè els valors són des del seu punt de vista). */
     public void clear() {
         Arrays.fill(flags, NONE);   // n'hi ha prou: una entrada amb flag NONE es considera buida
-        Arrays.fill(moves, null);   // perquè el recol·lector pugui alliberar les jugades velles
+        // No cal buidar moves: getMove només es crida amb un índex que find() ha validat, i find() ja
+        // rebutja les entrades amb flag NONE. A més, store() sempre sobreescriu moves[i] junt amb el flag,
+        // així que una jugada vella mai no es pot llegir. I com que són ints, no hi ha objectes per alliberar.
     }
 
     /** Nombre d'entrades de la taula (per a estadístiques, p.ex. el percentatge d'ocupació). */
@@ -132,9 +155,56 @@ public class TranspositionTable {
         return flags[i];
     }
 
-    /** Millor jugada de l'entrada indicada. Pot ser null. */
+    /**
+     * Millor jugada de l'entrada indicada. Pot ser null. Es crea un Move nou a cada crida: és un objecte
+     * de vida curta (només es fa servir per ordenar), que el recol·lector allibera barat.
+     */
     public Move getMove(int i) {
-        return moves[i];
+        int code = moves[i];
+        if (code == NO_MOVE) {
+            return null;
+        }
+        return decode(code);
+    }
+
+    /**
+     * Codifica les coordenades de la jugada en un únic enter. Cada coordenada ocupa una posició
+     * de base 16, i els codis d'explosió comencen a {@link #EXPLOSION_CODE_START}.
+     */
+    static int encode(Move m) {
+        int fromX = m.getFromX();
+        int fromY = m.getFromY();
+        int code = fromX * FROM_X_PLACE_VALUE + fromY * FROM_Y_PLACE_VALUE;
+
+        if (m.isExplosion()) {
+            return code + EXPLOSION_CODE_START;
+        }
+
+        int toX = m.getToX();
+        int toY = m.getToY();
+        code = code + toX * TO_X_PLACE_VALUE + toY;
+        return code;
+    }
+
+    /** Recupera la jugada guardada a partir del codi creat per {@link #encode}. */
+    static Move decode(int code) {
+        boolean isExplosion = code >= EXPLOSION_CODE_START;
+        int moveCoordinates = code;
+
+        if (isExplosion) {
+            moveCoordinates = moveCoordinates - EXPLOSION_CODE_START;
+        }
+
+        int fromX = moveCoordinates / FROM_X_PLACE_VALUE;
+        int fromY = (moveCoordinates / FROM_Y_PLACE_VALUE) % COORDINATE_BASE;
+
+        if (isExplosion) {
+            return Move.explosion(fromX, fromY);
+        }
+
+        int toX = (moveCoordinates / TO_X_PLACE_VALUE) % COORDINATE_BASE;
+        int toY = moveCoordinates % COORDINATE_BASE;
+        return Move.step(fromX, fromY, toX, toY);
     }
 
     /** Casella de la taula on va el hash key. */

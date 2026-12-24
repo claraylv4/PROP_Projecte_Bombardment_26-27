@@ -1,14 +1,19 @@
 package edu.upc.epsevg.prop.bombardment.player;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.upc.epsevg.prop.bombardment.Move;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** Tests de {@link TranspositionTable}: guardar i recuperar, col·lisions de casella, reemplaçament i clear. */
+/** Tests de {@link TranspositionTable}: guardar i recuperar, col·lisions de casella, reemplaçament, clear i codificació de jugades. */
 class TranspositionTableTest {
 
     private static final Move M1 = Move.step(0, 1, 0, 2);
@@ -75,5 +80,52 @@ class TranspositionTableTest {
         assertThrows(IllegalArgumentException.class, () -> new TranspositionTable(1));
         assertThrows(IllegalArgumentException.class, () -> new TranspositionTable(1 << 25));   // massa gran
         assertEquals(1 << 20, new TranspositionTable(1 << 20).size());   // 2^20 sí
+    }
+
+    /** Totes les jugades possibles en un tauler de 16x16: explosions a cada casella i passos a les 8 veïnes. */
+    private static List<Move> totesLesJugades() {
+        List<Move> all = new ArrayList<>();
+        for (int x = 0; x < 16; x++) {
+            for (int y = 0; y < 16; y++) {
+                all.add(Move.explosion(x, y));
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        int tx = x + dx, ty = y + dy;
+                        if ((dx != 0 || dy != 0) && tx >= 0 && tx < 16 && ty >= 0 && ty < 16) {
+                            all.add(Move.step(x, y, tx, ty));
+                        }
+                    }
+                }
+            }
+        }
+        return all;
+    }
+
+    @Test
+    void codificarIDescodificarTornaLaMateixaJugada() {
+        for (Move m : totesLesJugades()) {
+            assertEquals(m, TranspositionTable.decode(TranspositionTable.encode(m)), m.toString());
+        }
+    }
+
+    @Test
+    void codisDiferentsINoZero() {
+        List<Move> all = totesLesJugades();
+        Set<Integer> codis = new HashSet<>();
+        for (Move m : all) {
+            int c = TranspositionTable.encode(m);
+            assertNotEquals(0, c, "0 és NO_MOVE: " + m);
+            codis.add(c);
+        }
+        assertEquals(all.size(), codis.size(), "dues jugades diferents amb el mateix codi");
+    }
+
+    @Test
+    void guardaIRecuperaExplosioIJugadaNull() {
+        TranspositionTable t = new TranspositionTable(16);
+        t.store(5L, 3, 0, TranspositionTable.EXACT, Move.explosion(0, 0));   // a1*: coordenades totes a 0
+        assertEquals(Move.explosion(0, 0), t.getMove(t.find(5L)));
+        t.store(6L, 3, 0, TranspositionTable.EXACT, null);
+        assertNull(t.getMove(t.find(6L)));
     }
 }

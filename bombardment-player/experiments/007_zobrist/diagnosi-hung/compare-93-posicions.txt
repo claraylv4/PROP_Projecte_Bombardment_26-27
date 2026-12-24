@@ -1,0 +1,19 @@
+NOTE: Picked up JDK_JAVA_OPTIONS: -Dsun.java2d.uiScale=1.5
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/usr/share/maven/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+NOTE: Picked up JDK_JAVA_OPTIONS: -Dsun.java2d.uiScale=1.5
+Posicions: 93
+| Prof. | Posicions | Mateix valor arrel | Mateixa jugada | Nodes v0.7 | Nodes v0.7-codis | Diferència | ms v0.7 | ms v0.7-codis |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 93 | 93/93 | 93/93 | 97 | 97 | +0,0% | 0,9 | 0,4 |
+  posicions amb victòria/derrota segura a l'arrel (v0.4): 6
+| 3 | 93 | 93/93 | 93/93 | 891 | 891 | +0,0% | 1,8 | 1,2 |
+  posicions amb victòria/derrota segura a l'arrel (v0.4): 13
+| 4 | 93 | 93/93 | 93/93 | 2.636 | 2.636 | +0,0% | 3,4 | 2,9 |
+  posicions amb victòria/derrota segura a l'arrel (v0.4): 15
+| 5 | 93 | 93/93 | 93/93 | 18.773 | 18.773 | +0,0% | 19,5 | 18,8 |
+  posicions amb victòria/derrota segura a l'arrel (v0.4): 16
+| 6 | 93 | 93/93 | 93/93 | 53.345 | 53.345 | +0,0% | 58,8 | 58,0 |
+  posicions amb victòria/derrota segura a l'arrel (v0.4): 19

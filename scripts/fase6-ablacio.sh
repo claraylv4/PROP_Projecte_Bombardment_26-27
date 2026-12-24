@@ -28,7 +28,7 @@ for cfg in "${CONFIGS[@]}"; do
   java -cp "bombardment-bench/target/classes:bombardment-bench/target/lib/*" \
        edu.upc.epsevg.prop.bombardment.bench.Challenge "$cfg"
   # El resultat més recent d'aquest challenge (results/<name>-AAAAMMDD-HHMMSS.html i .csv)
-  last=$(ls -t results/"$name"-*.html | head -1)
+  last=$(/bin/ls -t results/"$name"-*.html | head -1)
   cp "$last" "${last%.html}.csv" "$DEST"/
   echo "[$(date '+%F %T')] fi $name -> $(basename "${last%.html}")"
 done
