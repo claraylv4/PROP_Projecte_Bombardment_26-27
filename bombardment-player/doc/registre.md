@@ -94,20 +94,20 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 ## 2026-12-18 · `v0.5 killers-history`
 - **Què s'ha fet:** A la versió anterior ja teníem killers i history a la nova classe `MoveOrderer` però estaven desactivats. Ara els hem connectat a la cerca per veure si podem aconseguir més profunditat. Tant `killers` com  `history` aprenen durant la cerca quines jugades provoquen talls, i les posen davant de les branques que venen després. Només les fem servir per als passos, no per les explosions ja que s'ordenen per balanç. Llavors, quan un pas provoca un tall a `max` o `min`, es guarda com a killer i s'actualitza a la `history`. 
 
-A `killers` per cada ply guardem les 2 últimes jugades que han provocat un tall, sense duplicats i amb la més recent primer. La idea és que una jugada que talli una branca probablement també tallarà branques germanes que tenen la mateixa profunditat. Els killers s'esborren al principi de cada moviment perque els ply de la jugada anterior ja no corresponen a les mateixes posicions. 
+  A `killers` per cada ply guardem les 2 últimes jugades que han provocat un tall, sense duplicats i amb la més recent primer. La idea és que una jugada que talli una branca probablement també tallarà branques germanes que tenen la mateixa profunditat. Els killers s'esborren al principi de cada moviment perque els ply de la jugada anterior ja no corresponen a les mateixes posicions. 
 
-`history` és una taula origen-destí a la qual es suma `depth^2` cada cop que un pas provoca un tall. Pesa més un tall a prop de l'arrel perquè estalvia més feina. A diferència de killers, `history` es conserva d'una jugada a la següent. A cada `move()` es divideix entre 2, perquè la informació vella pesi menys sense perdre-la del tot. 
+  `history` és una taula origen-destí a la qual es suma `depth^2` cada cop que un pas provoca un tall. Pesa més un tall a prop de l'arrel perquè estalvia més feina. A diferència de killers, `history` es conserva d'una jugada a la següent. A cada `move()` es divideix entre 2, perquè la informació vella pesi menys sense perdre-la del tot. 
 
-Les franges de l'ordenació queden així, de més a menys:
-  i. la millor jugada de la iteració anterior (només a l'arrel);
-  ii. jugades que guanyen immediatament;
-  iii. explosions amb balanç positiu, ordenades pel balanç;
-  iv. primer killer del ply;
-  v. segon killer del ply;
-  vi. la resta de passos, ordenats per la history més un petit extra com més a prop del fons acaben. La history està limitada perquè un pas no passi mai per davant d'un killer;
-  vii. al final, les explosions amb balanç ≤ 0.
+  Les franges de l'ordenació queden així, de més a menys:
+    i. la millor jugada de la iteració anterior (només a l'arrel);
+    ii. jugades que guanyen immediatament;
+    iii. explosions amb balanç positiu, ordenades pel balanç;
+    iv. primer killer del ply;
+    v. segon killer del ply;
+    vi. la resta de passos, ordenats per la history més un petit extra com més a prop del fons acaben. La history està limitada perquè un pas no passi mai per davant d'un killer;
+    vii. al final, les explosions amb balanç ≤ 0.
 
-Per poder comparar les variants, hem afegit el constructor `MyPlayer(nom, depth, killers, history)`, que activa o desactiva cada tècnica. Totes les variants fan servir l'heurística amb els pesos per defecte (10, 0, 2, 0) i la resta de l'ordenació de la v0.4. 
+  Per poder comparar les variants, hem afegit el constructor `MyPlayer(nom, depth, killers, history)`, que activa o desactiva cada tècnica. Totes les variants fan servir l'heurística amb els pesos per defecte (10, 0, 2, 0) i la resta de l'ordenació de la v0.4. 
 
 - **Proves:** 
   - Tests 17/17 
@@ -124,15 +124,15 @@ Per poder comparar les variants, hem afegit el constructor `MyPlayer(nom, depth,
     - en el 79% de les posicions hi ha més d'una jugada amb el millor valor (4,4 de mitjana);
     - amb el mateix jugador durant tota la partida, la variant amb killers tria la mateixa jugada que la v0.4 en el 100% dels casos, i les variants amb history en el ~90%.
 
-| Variant | Rival | V-D-T | Puntuació | Elo | Prof. (nostra vs rival) |
-|---|---|---|---|---|---|
-| +killers | profe1 | 46-53-1 | 46,5% ± 5,0 | −24 | 5,89 vs 5,40 |
-| +history | profe1 | 41-58-1 | 41,5% ± 4,9 | −60 | 5,65 vs 5,41 |
-| +k+h | profe1 | 38-59-3 | 39,5% ± 4,8 | −74 | 5,95 vs 5,55 |
-| +killers | v0.4 | 43-54-3 | 44,5% ± 4,9 | −38 | 6,15 vs 6,04 |
-| +k+h | v0.4 | 38-62-0 | 38,0% ± 4,9 | −85 | 5,91 vs 5,83 |
+  | Variant | Rival | V-D-T | Puntuació | Elo | Prof. (nostra vs rival) |
+  |---|---|---|---|---|---|
+  | +killers | profe1 | 46-53-1 | 46,5% ± 5,0 | −24 | 5,89 vs 5,40 |
+  | +history | profe1 | 41-58-1 | 41,5% ± 4,9 | −60 | 5,65 vs 5,41 |
+  | +k+h | profe1 | 38-59-3 | 39,5% ± 4,8 | −74 | 5,95 vs 5,55 |
+  | +killers | v0.4 | 43-54-3 | 44,5% ± 4,9 | −38 | 6,15 vs 6,04 |
+  | +k+h | v0.4 | 38-62-0 | 38,0% ± 4,9 | −85 | 5,91 vs 5,83 |
 
-Referència: v0.4 vs profe1 = 54-45-1, 54,5% ± 5,0, prof. 5,72 vs 5,40. Temps màxim 212–216 ms, cap incidència.
+  Referència: v0.4 vs profe1 = 54-45-1, 54,5% ± 5,0, prof. 5,72 vs 5,40. Temps màxim 212–216 ms, cap incidència.
 
 - **Fitxers:** 
 `experiments/005_killers_history/tests-v0.5.txt`
@@ -142,21 +142,23 @@ Referència: v0.4 vs profe1 = 54-45-1, 54,5% ± 5,0, prof. 5,72 vs 5,40. Temps m
 `experiments/005_killers_history/fase5-kh-vs-v04-20261218-132856.html` i `csv`
 `experiments/005_killers_history/fase5-killers-vs-v04-20261218-135608.html` i `csv`
 - **Conclusió:** 
-`killers` i `history` són correctes i eficients. El valor de l'arrel no canvia i estalvien més nodes que l'ordenació de la v0.4, amb un cost molt baix (consultar taula). Tot i així, no fan guanyar més: 
+  `killers` i `history` són correctes i eficients. El valor de l'arrel no canvia i estalvien més nodes que l'ordenació de la v0.4, amb un cost molt baix (consultar taula). Tot i així, no fan guanyar més: 
 - Killers contra profe1: 46,5 contra 54,5. La diferència és de 8 punts i l'error combinat és d'uns ±7, així que no és significativa.
 - K+h contra profe1: 39,5 contra 54,5. Són 15 punts, així que sí que és significativa.
 - Cara a cara: killers treu un 44,5%, a 1,1 vegades l'error del 50%, i no és significatiu. K+h treu un 38%, a 2,4 vegades l'error, i no aporten res.
-La `history` empitjora perquè hi ha molts empats a l'arrel i el desempat el decideix l'ordre de les jugades. A la versió anterior, el desempat era l'extra d'avanç. La history passa per davant d'aquest extra i canvia la jugada triada en aproximadament 1 de cada 10 jugades a favor dels passos que avancen menys. A més, la history es conserva entre jugades, cosa que no passava a les proves de profunditat fixa (un jugador nou a cada posició): per això allà no es veia cap diferència. 
 
-En el cas de killers, a la mateixa profunditat decideix exactament igual que la versió anterior i arriba una mica més avall (ara 6.15 abans 6.04). Per tant, l'única diferència possible ve de les jugades on arriba a una altra profunditat. O bé és soroll, o aprofundir un nivell més no sempre ajuda amb aquesta heurística. 
-Amb tot això, el jugador per defecte continua sent la v0.4, sense killers ni history. Podem millorar no fent servir la history a l'arrel o mantenir l'avanç com a desempat principal, o també quedar-se només amb els killers i tornar-los a provar quan l'heurística sigui millor. 
+  La `history` empitjora perquè hi ha molts empats a l'arrel i el desempat el decideix l'ordre de les jugades. A la versió anterior, el desempat era l'extra d'avanç. La history passa per davant d'aquest extra i canvia la jugada triada en aproximadament 1 de cada 10 jugades a favor dels passos que avancen menys. A més, la history es conserva entre jugades, cosa que no passava a les proves de profunditat fixa (un jugador nou a cada posició): per això allà no es veia cap diferència. 
+
+  En el cas de killers, a la mateixa profunditat decideix exactament igual que la versió anterior i arriba una mica més avall (ara 6.15 abans 6.04). Per tant, l'única diferència possible ve de les jugades on arriba a una altra profunditat. O bé és soroll, o aprofundir un nivell més no sempre ajuda amb aquesta heurística. 
+  Amb tot això, el jugador per defecte continua sent la v0.4, sense killers ni history. Podem millorar no fent servir la history a l'arrel o mantenir l'avanç com a desempat principal, o també quedar-se només amb els killers i tornar-los a provar quan l'heurística sigui millor. 
 
 ## 2026-12-23 · `v0.6 ablació`
-- **Què s'ha fet:** No hem canviat el codi del jugador, és el de la v0.4 amb ordenació de jugades sense killers ni history. L'ablació de la tercera entrada es va fer quan la cerca arribava a profunditat 4.9 sense ordenació. Ara que hem aconseguit una profunditat de 5.7, un terme de l'heurística pot valer diferent si la cerca veu més lluny. No vam poder obtenir conclusions molt sòlides de cada camp de l'heurística en la versió v0.3. 
+- **Què s'ha fet:** 
+  No hem canviat el codi del jugador, és el de la v0.4 amb ordenació de jugades sense killers ni history. L'ablació de la tercera entrada es va fer quan la cerca arribava a profunditat 4.9 sense ordenació. Ara que hem aconseguit una profunditat de 5.7, un terme de l'heurística pot valer diferent si la cerca veu més lluny. No vam poder obtenir conclusions molt sòlides de cada camp de l'heurística en la versió v0.3. 
 
-A la versió v0.3 es van provar pesos d'amenaça i cursa de 8 i 20 respectivament i potser el problema era que el pes era massa alt, no el terme en si. Per això hem provat amenaça amb 3 i cursa amb 5. 
+  A la versió v0.3 es van provar pesos d'amenaça i cursa de 8 i 20 respectivament i potser el problema era que el pes era massa alt, no el terme en si. Per això hem provat amenaça amb 3 i cursa amb 5. 
 
-Abans es deixava la referència i l'amenaça les hem enfrontat directament a la mateixa sessió i amb més partides afegint-hi un joc nou d'obertures que hem demanat a la IA. Té 100 obertures de 4 jugades aleatòries, només passos, i no comparteix cap obertura amb `prova-50` ni amb els benchmarks. 
+  Abans es deixava la referència i l'amenaça les hem enfrontat directament a la mateixa sessió i amb més partides afegint-hi un joc nou d'obertures que hem demanat a la IA. Té 100 obertures de 4 jugades aleatòries, només passos, i no comparteix cap obertura amb `prova-50` ni amb els benchmarks. 
 
 - **Proves:** 
 - mvn test: 17/17. Comproven que el càlcul és correcte però no que el jugador sigui bo. 
@@ -165,17 +167,16 @@ Abans es deixava la referència i l'amenaça les hem enfrontat directament a la 
 - cara a cara amenaça suau (10, 3, 2, 0) vs la referència v0.4 (10, 0, 2, 0), 200 partides, 200 ms.- El jugador per al comit v0.6 i v0.4 és el mateix. 
 
 - **Resultat:** 
+  | Variant | Pesos (mat, ame, fra, cur) | V-D-T | Puntuació | Elo | Prof. (nostra vs profe1) | Temps màx. | v0.3 (mateixa variant) |
+  |---|---|---|---|---|---|---|---|
+  | **referència v0.4** (17/12) | 10, 0, 2, 0 | 54-45-1 | **54,5% ± 5,0** | +31 | 5,72 vs 5,40 | 212 ms | 31,5% ± 4,6 |
+  | només material | 10, 0, 0, 0 | 33-66-1 | **33,5% ± 4,7** | −119 | 6,24 vs 5,50 | 213 ms | 29,0% ± 4,6 |
+  | + amenaça | 10, 8, 2, 0 | 45-53-2 | **46,0% ± 5,0** | −28 | 5,95 vs 5,67 | 213 ms | 26,0% ± 4,4 |
+  | + amenaça suau | 10, 3, 2, 0 | 55-44-1 | **55,5% ± 5,0** | +38 | 5,91 vs 5,64 | 217 ms | — |
+  | + cursa suau | 10, 0, 2, 5 | 35-61-4 | **37,0% ± 4,7** | −92 | 5,70 vs 5,83 | 214 ms | — |
+  | amenaça suau (10,3,2,0) vs referència (10,0,2,0) | 87-103-10 | **46,0% ± 3,4** | −28 | 6,29 vs 6,27 | 215 / 213 ms |
 
-| Variant | Pesos (mat, ame, fra, cur) | V-D-T | Puntuació | Elo | Prof. (nostra vs profe1) | Temps màx. | v0.3 (mateixa variant) |
-|---|---|---|---|---|---|---|---|
-| **referència v0.4** (17/12) | 10, 0, 2, 0 | 54-45-1 | **54,5% ± 5,0** | +31 | 5,72 vs 5,40 | 212 ms | 31,5% ± 4,6 |
-| només material | 10, 0, 0, 0 | 33-66-1 | **33,5% ± 4,7** | −119 | 6,24 vs 5,50 | 213 ms | 29,0% ± 4,6 |
-| + amenaça | 10, 8, 2, 0 | 45-53-2 | **46,0% ± 5,0** | −28 | 5,95 vs 5,67 | 213 ms | 26,0% ± 4,4 |
-| + amenaça suau | 10, 3, 2, 0 | 55-44-1 | **55,5% ± 5,0** | +38 | 5,91 vs 5,64 | 217 ms | — |
-| + cursa suau | 10, 0, 2, 5 | 35-61-4 | **37,0% ± 4,7** | −92 | 5,70 vs 5,83 | 214 ms | — |
-| amenaça suau (10,3,2,0) vs referència (10,0,2,0) | 87-103-10 | **46,0% ± 3,4** | −28 | 6,29 vs 6,27 | 215 / 213 ms |
-
-Contra profe1, 100 partides (`prova-50`), 200 ms/jugada, executades una darrere l'altra amb la suspensió de l'ordinador bloquejada. Cap incidència en cap challenge. A la v0.3, la cursa es va provar amb pes 20 (10, 0, 2, 20) i va treure un 15,0% ± 3,6. 
+  Contra profe1, 100 partides (`prova-50`), 200 ms/jugada, executades una darrere l'altra amb la suspensió de l'ordinador bloquejada. Cap incidència en cap challenge. A la v0.3, la cursa es va provar amb pes 20 (10, 0, 2, 20) i va treure un 15,0% ± 3,6. 
 
 
 - **Fitxers:** 
@@ -190,18 +191,18 @@ Contra profe1, 100 partides (`prova-50`), 200 ms/jugada, executades una darrere 
 `openings/prova-100-8x8.txt`
 
 - **Conclusió:**
-Hem vist que la fragilitat aporta. Sense aquest terme, amb només el material, la puntuació contra profe1 baixa del 54,5% al 33,5%: 21 punts, unes tres vegades l'error combinat (±7). A la v0.3 no ho vam poder veure, perquè la diferència (31,5 contra 29,0) quedava dins de l'error. Creiem que el canvi ve de l'ordenació: ara la cerca arriba més avall, i això dona marge a la fragilitat per notar-se.
+  Hem vist que la fragilitat aporta. Sense aquest terme, amb només el material, la puntuació contra profe1 baixa del 54,5% al 33,5%: 21 punts, unes tres vegades l'error combinat (±7). A la v0.3 no ho vam poder veure, perquè la diferència (31,5 contra 29,0) quedava dins de l'error. Creiem que el canvi ve de l'ordenació: ara la cerca arriba més avall, i això dona marge a la fragilitat per notar-se.
 
-Sense fragilitat, la cerca arriba més avall (6,24 contra 5,72) i, tot i així, treu molta menys puntuació. Una avaluació millor val més que mig nivell de profunditat. Aquesta diferència de profunditat no ve del cost de calcular la fragilitat. El codi calcula les parelles de pedres encara que el pes sigui 0.
+  Sense fragilitat, la cerca arriba més avall (6,24 contra 5,72) i, tot i així, treu molta menys puntuació. Una avaluació millor val més que mig nivell de profunditat. Aquesta diferència de profunditat no ve del cost de calcular la fragilitat, perquè el codi calcula les parelles de pedres encara que el pes sigui 0.
 
-Amb l'amenaça no podem afirmar res encara. Amb pes 3 traiem un 55,5%, el mateix que la referència (54,5%), arribant una mica més avall (5,91 contra 5,72). Amb pes 8 baixem al 46,0%, però ni els 9,5 punts respecte del pes 3 ni els 8,5 respecte de la referència superen l'error. Amb pes alt sembla que empitjora, per això hem jugat més partides amb proves noves. 
+  Amb l'amenaça no podem afirmar res encara. Amb pes 3 traiem un 55,5%, el mateix que la referència (54,5%), arribant una mica més avall (5,91 contra 5,72). Amb pes 8 baixem al 46,0%, però ni els 9,5 punts respecte del pes 3 ni els 8,5 respecte de la referència superen l'error. Amb pes alt sembla que empitjora, però no ho podem afirmar. Entre el pes 3 i la referència només hi ha 1 punt de diferència, i amb 100 partides no es poden distingir.
 
-Vaig enfrontar-les cara a cara amb 200 partides i obertures noves. L'amenaça suau treu un 64% de puntuació i en un cara a cara el 50% que vol dir que són iguals. Són 4 punts per sota del 50%. Contra profe1 l'amenaça suau anava 1 punt per sobre i aquí 4 per sota. Cap de les dues diferències és significativa, així que no hi ha cap diferència. El pes 3 no millora la referència. Si de cas, apunta lleugerament a pitjor per tant afegir el terme no està justificat. 
+  Per resoldre-ho, hem enfrontat directament l'amenaça suau (10, 3, 2, 0) a la referència (10, 0, 2, 0): 200 partides a la mateixa sessió, amb el joc d'obertures nou prova-100. En un cara a cara, el 50% vol dir que les dues variants són igual de bones. L'amenaça suau treu un 46,0% ± 3,4 (87-103-10): 4 punts per sota del 50%, unes 1,2 vegades l'error, i per tant no és significatiu. La profunditat és pràcticament la mateixa (6,29 contra 6,27), així que la diferència només pot venir de l'avaluació. Contra profe1 l'amenaça suau anava 1 punt per sobre de la referència, i aquí 4 per sota. Cap de les dues diferències és significativa, i les dues mesures diuen el mateix: no detectem cap diferència entre el pes 3 i la referència. Si de cas, el cara a cara apunta lleugerament a pitjor. Per tant, afegir el terme no està justificat.
 
-La cursa sí que fa mal. Amb pes 5, la puntuació baixa del 54,5% al 37,0%: 17,5 punts, unes 2,5 vegades l'error. Com que a la v0.3 també empitjorava amb pes 20, el problema és el disseny del terme i no el pes. Pensem que és que només mira la pedra més avançada, sense tenir en compte si el rival la pot bloquejar o fer esclatar, cosa que podria fer que el jugador avanci pedres que després perd.
+  La cursa sí que fa mal. Amb pes 5, la puntuació baixa del 54,5% al 37,0%: 17,5 punts, unes 2,5 vegades l'error. Com que a la v0.3 també empitjorava amb pes 20, el problema és el disseny del terme i no el pes. Pensem que és perquè només mira la pedra més avançada, sense tenir en compte si el rival la pot bloquejar o fer esclatar, cosa que podria fer que el jugador avanci pedres que després perd.
 
-Aquestes proves són limitades ja que la referència és d'un altre dia, 100 partides donen un error d'uns ±5 punts, només hem jugat amb prova-50 i els pesos s'han provat a salts. Aquesta limitació s'aplica a l'ablació contra profe1, però no al cara a cara. Ara ja no hem jugat només amb prova.50 sinó també amb prova-100, però només en el cara a cara. Les altres limitacions continuen igual: les 100 partides de l'ablació i els pesos provats a salts.
+  Aquestes proves tenen limitacions. A l'ablació contra profe1, la referència és d'un altre dia, 100 partides donen un error d'uns ±5 punts i només hem jugat amb prova-50. El cara a cara resol aquestes tres limitacions per a l'amenaça suau: les dues variants juguen a la mateixa sessió, amb 200 partides (±3,4) i amb obertures noves (prova-100). Per als altres termes continuen valent. A més, en tots els casos els pesos s'han provat a salts, no amb un escombrat fi.
 
-Mantenim els pesos per defecte de la v0.4 (10, 0, 2, 0). La fragilitat queda demostrada, cap pes d'amenaça millora la referència de manera significativa i la cursa empitjora amb tots els pesos provats.
+  Mantenim els pesos per defecte de la v0.4 (10, 0, 2, 0). La fragilitat queda demostrada, cap pes d'amenaça millora la referència de manera significativa i la cursa empitjora amb tots els pesos provats.
 
-Decidirem si redissenyem la cursa perquè tingui en compte si la pedra està en perill o si la descartem.
+  Com a propers passos, implementarem una taula de transposició amb hash Zobrist (v0.7). Més endavant decidirem si redissenyem la cursa perquè tingui en compte si la pedra està en perill, o si la descartem.
