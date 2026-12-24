@@ -1,0 +1,44 @@
+Pas 3b de la v0.7: taula de transposició completa (ZobristStatus + TranspositionTable de 2^20 entrades, reemplaçar sempre).
+A max/min: consulta abans de generar les jugades; si l'entrada té depth >= la necessària, EXACT retorna, LOWER puja alfa,
+UPPER baixa beta (i si alfa >= beta retorna); la jugada guardada s'ordena primer (pvMove). Valors de victòria ajustats
+amb toTT/fromTT (distància a la victòria; llindar WIN - MAX_DEPTH a tots dos). L'arrel no consulta la taula.
+Executat el 2026-12-24 sobre el commit d63cc24 + canvis sense commit (ZobristStatus, TranspositionTable, MyPlayer).
+
+1) mvn test -> 27/27 correctes (HeuristicTest 12, TimeoutTest 5, ZobristTest 4, TranspositionTableTest 6).
+
+2) Profunditat fixa: v0.4 (commit 7436f5a) contra 3b, les 93 posicions de tests-v0.4.txt (llavor 42, 4-33 jugades aleatòries).
+   Jugador nou a cada posició (taula buida). Nodes = suma de les iteracions 1..depth; una consulta que retorna també compta
+   com a node. Script: scripts/compare/compare.sh 7436f5a v0.4 3b 2 6
+   (columna 3a: tests-3a.txt, la taula només per ordenar)
+
+| Prof. | Mateix valor arrel | Mateixa jugada | Nodes v0.4 | Nodes 3a | Nodes 3b | Dif. 3b vs v0.4 | ms v0.4 | ms 3b |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 93/93 | 93/93 | 99 | 99 | 97 | -1,6% | 0,3 | 1,0 |
+| 3 | 93/93 | 93/93 | 1.114 | 926 | 891 | -19,9% | 1,2 | 1,7 |
+| 4 | 93/93 | 93/93 | 4.789 | 2.927 | 2.636 | -44,9% | 5,2 | 3,7 |
+| 5 | 93/93 | 93/93 | 47.816 | 25.051 | 18.773 | -60,7% | 50,4 | 21,1 |
+| 6 | 93/93 | 93/93 | 196.699 | 80.554 | 53.345 | -72,9% | 198,2 | 55,8 |
+
+3) Profunditat fixa amb posicions de final de partida, per provar l'ajust dels valors de victòria: 150 posicions
+   (llavor 99, entre 30 i 79 jugades aleatòries). Script: scripts/compare/compare.sh 7436f5a v0.4 3b 2 6 99 150 30 50
+
+| Prof. | Posicions | Mateix valor arrel | Mateixa jugada | Nodes v0.4 | Nodes 3b | Diferència | ms v0.4 | ms 3b |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 150 | 150/150 | 150/150 | 36 | 36 | -0,4% | 0,1 | 0,8 |
+   victòria o derrota segura a l'arrel (v0.4): 43
+| 3 | 150 | 150/150 | 150/150 | 165 | 146 | -11,3% | 0,2 | 0,7 |
+   victòria o derrota segura a l'arrel (v0.4): 67
+| 4 | 150 | 150/150 | 150/150 | 495 | 399 | -19,3% | 0,4 | 0,9 |
+   victòria o derrota segura a l'arrel (v0.4): 88
+| 5 | 150 | 150/150 | 150/150 | 1.534 | 956 | -37,7% | 1,0 | 1,3 |
+   victòria o derrota segura a l'arrel (v0.4): 104
+| 6 | 150 | 149/150 | 150/150 | 3.964 | 2.148 | -45,8% | 3,1 | 2,5 |
+   victòria o derrota segura a l'arrel (v0.4): 113
+  pos 132: valor 211 vs -999998  ......../......../......../....W.../....BW../...B..WW/..W...../..W....W w
+
+   Diferència a la posició 132 (prof. 6): v0.4 dona 211 (heurística) i 3b dona -999998 = -WIN + 2, una derrota a 2 jugades
+   més enllà de l'horitzó del node. Diagnòstic: (a) acceptant només entrades amb depth == la necessària -> 150/150;
+   (b) la v0.4 sobre aquesta posició dona 211 a prof. 6 i 7, i -1000000 (derrota) a partir de la prof. 8.
+   Per tant no és un error: el 3b ha reaprofitat una entrada calculada més profunda i hi veu una derrota real.
+   Arran d'això es va corregir toTT perquè fes servir el mateix llindar que fromTT (abans un -WIN + 2 es guardava sense
+   convertir). Resultats d'aquest fitxer: després de la correcció (idèntics als d'abans a les dues proves).

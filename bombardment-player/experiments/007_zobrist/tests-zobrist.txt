@@ -1,0 +1,19 @@
+Tests del hash Zobrist (ZobristStatus), executats el 2026-12-24 sobre el commit d63cc24 + ZobristStatus i ZobristTest (encara sense commit).
+El jugador encara NO fa servir ZobristStatus: només es prova el hash.
+
+ZobristTest:
+  1) hashIncrementalIgualAlCalculatDesDeZero: 500 partides aleatòries senceres des de la posició inicial (llavor 7).
+     Després de cada jugada: hash incremental == computeHash(), el constructor de còpia conserva el hash,
+     i la mateixa partida jugada amb un GameStatus normal i convertida dona el mateix hash.
+  2) transposicioDonaElMateixHash: 2 passos blancs i 2 negres en ordre diferent → mateixa posició i mateix hash.
+  3) tornDiferentDonaHashDiferent: mateix tauler amb torn diferent → hash diferent.
+  4) senseColisions: totes les posicions de 500 partides aleatòries (llavor 8), cap hash repetit per a posicions diferents.
+  Comprovació del test: si es treu l'XOR del torn de movePiece, fallen els tests 1 i 4 (després es restaura).
+
+Sortida de mvn test:
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.150 s -- in edu.upc.epsevg.prop.bombardment.player.HeuristicTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.450 s -- in edu.upc.epsevg.prop.bombardment.player.TimeoutTest
+Zobrist: 500 partides aleatòries, 7076 passos i 3811 explosions comprovats
+Zobrist: 9909 posicions diferents, cap col·lisió
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.159 s -- in edu.upc.epsevg.prop.bombardment.player.ZobristTest
+Tests run: 21, Failures: 0, Errors: 0, Skipped: 0

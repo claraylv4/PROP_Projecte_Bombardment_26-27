@@ -46,6 +46,13 @@ public class MyPlayer implements IPlayer, IAuto {
 
     private int rootDepth; 
 
+    /** Mida de la taula de transposició: 2^20 entrades (~19 MB). */
+    private static final int TT_SIZE = 1 << 20;
+    /** Taula de transposició. Cada jugador té la seva i es conserva entre jugades. */
+    private final TranspositionTable tt;
+    /** "jo" de la jugada anterior: si canvia, cal buidar la taula (els valors són des del punt de vista de jo). */
+    private PlayerType prevJo;
+
     /** Ordenació de jugades. Killers i history es poden activar amb el constructor de 4 paràmetres. */
     private final MoveOrderer orderer;
 
@@ -87,6 +94,7 @@ public class MyPlayer implements IPlayer, IAuto {
         this.fixedDepth = depth;
         this.heuristic = heuristic;
         this.orderer = new MoveOrderer(useKillers, useHistory);
+        this.tt = new TranspositionTable(TT_SIZE);
     }
 
     @Override
@@ -94,9 +102,14 @@ public class MyPlayer implements IPlayer, IAuto {
         timeoutReached = false;
         nodes = 0;
         jo = s.getCurrentPlayer();
+        if (jo != prevJo) {
+            tt.clear();                        // els valors guardats eren des del punt de vista de l'altre jugador
+            prevJo = jo;
+        }
         orderer.newSearch();
 
-        List<Move> moves = s.getMoves();
+        ZobristStatus root = new ZobristStatus(s);   // calcula el hash sencer una sola vegada
+        List<Move> moves = root.getMoves();
         // Cas trivial: una sola jugada legal, no cal pensar.
         if (moves.size() == 1) {
             return new PlayerMove(moves.get(0), 0, 0, SearchType.MINIMAX_IDS);
@@ -109,7 +122,7 @@ public class MyPlayer implements IPlayer, IAuto {
 
         for (int depth = 1; depth <= maxDepth; depth++) {
             rootDepth = depth; 
-            Move candidate = searchRoot(s, depth, bestMove);
+            Move candidate = searchRoot(root, depth, bestMove);
             if (timeoutReached) {
                 break;                         // iteració a mitges: el seu "millor" no és fiable, es descarta
             }
@@ -127,15 +140,16 @@ public class MyPlayer implements IPlayer, IAuto {
      * Mira primer {@code prevBest} (la millor de la iteració anterior) perquè alfa-beta talli més.
      * Deixa el valor de la jugada triada a {@link #lastRootValue}.
      */
-    private Move searchRoot(GameStatus s, int depth, Move prevBest) {
+    private Move searchRoot(ZobristStatus s, int depth, Move prevBest) {
         List<Move> moves = new ArrayList<>(s.getMoves());   // còpia: no toquem la llista del GameStatus
         orderer.order(moves, s, 0, prevBest);
 
         Move best = moves.get(0);
         int bestVal = -INF;
         int alfa = -INF;
+        // A l'arrel no consultem la taula: ja ordenem amb prevBest.
         for (Move m : moves) {
-            GameStatus fill = new GameStatus(s);
+            ZobristStatus fill = new ZobristStatus(s);
             fill.movePiece(m);
             int val = min(fill, depth - 1, alfa, INF);
             if (timeoutReached) {
@@ -178,11 +192,14 @@ public class MyPlayer implements IPlayer, IAuto {
         }
     }
 
-    private int max(GameStatus s, int depth,int alfa, int beta) {
+    private int max(ZobristStatus s, int depth, int alfa, int beta) {
         if (timeoutReached) {
             return 0;                          // s'ha acabat el temps: valor sense sentit, la iteració es descartarà
         }
+        int alfaOrig = alfa;                   // cotes originals, abans que el bucle les modifiqui (per al flag)
+        int betaOrig = beta;
         int bestVal = -INF;
+        Move bestMove = null;
         ++nodes; 
         
         if (s.isGameOver()){
@@ -191,17 +208,40 @@ public class MyPlayer implements IPlayer, IAuto {
         if (depth == 0) {
             return evaluate(s, jo);
         }
+        // Consulta a la taula, abans de generar les jugades: si ens deixa retornar, ens les estalviem.
+        Move ttMove = null;
+        int i = tt.find(s.getHash());
+        if (i >= 0) {
+            ttMove = tt.getMove(i);            // per ordenar, encara que la profunditat no sigui prou
+            if (tt.getDepth(i) >= depth) {     // calculat amb com a mínim la profunditat que necessitem
+                int v = fromTT(tt.getValue(i), depth);
+                byte f = tt.getFlag(i);
+                if (f == TranspositionTable.EXACT) {
+                    return v;
+                } else if (f == TranspositionTable.LOWER) {
+                    alfa = Math.max(alfa, v);
+                } else if (f == TranspositionTable.UPPER) {
+                    beta = Math.min(beta, v);
+                }
+                if (alfa >= beta) {
+                    return v;
+                }
+            }
+        }
         List<Move> moves = s.getMoves(); 
         int ply = rootDepth - depth; 
-        orderer.order(moves, s, ply, null); 
+        orderer.order(moves, s, ply, ttMove); 
         for (Move m : moves) {
-            GameStatus fill = new GameStatus(s);
+            ZobristStatus fill = new ZobristStatus(s);
             fill.movePiece(m);
             int val = min(fill, depth - 1, alfa, beta);
             if (timeoutReached) {
-                return 0;
+                return 0;                      // abans del store: no es guarda res fals
             }
-            bestVal = Math.max(bestVal, val);
+            if (val > bestVal) {
+                bestVal = val;
+                bestMove = m;
+            }
             alfa = Math.max(alfa, bestVal);
             if (alfa >= beta) {
                 if (!m.isExplosion()) {          // les explosions ja s'ordenen pel balanç
@@ -211,14 +251,18 @@ public class MyPlayer implements IPlayer, IAuto {
                 break;                         // poda beta
             }
         }
+        tt.store(s.getHash(), depth, toTT(bestVal, depth), flag(bestVal, alfaOrig, betaOrig), bestMove);
         return bestVal;
     }
     
-    private int min(GameStatus s, int depth, int alfa, int beta) {
+    private int min(ZobristStatus s, int depth, int alfa, int beta) {
         if (timeoutReached) {
             return 0;                          // s'ha acabat el temps: valor sense sentit, la iteració es descartarà
         }
+        int alfaOrig = alfa;                   // cotes originals, abans que el bucle les modifiqui (per al flag)
+        int betaOrig = beta;
         int bestVal = INF;
+        Move bestMove = null;
         ++nodes; 
 
         if (s.isGameOver()){
@@ -227,17 +271,40 @@ public class MyPlayer implements IPlayer, IAuto {
         if (depth == 0) {
             return evaluate(s, jo);
         }
+        // Consulta a la taula, abans de generar les jugades: si ens deixa retornar, ens les estalviem.
+        Move ttMove = null;
+        int i = tt.find(s.getHash());
+        if (i >= 0) {
+            ttMove = tt.getMove(i);            // per ordenar, encara que la profunditat no sigui prou
+            if (tt.getDepth(i) >= depth) {     // calculat amb com a mínim la profunditat que necessitem
+                int v = fromTT(tt.getValue(i), depth);
+                byte f = tt.getFlag(i);
+                if (f == TranspositionTable.EXACT) {
+                    return v;
+                } else if (f == TranspositionTable.LOWER) {
+                    alfa = Math.max(alfa, v);
+                } else if (f == TranspositionTable.UPPER) {
+                    beta = Math.min(beta, v);
+                }
+                if (alfa >= beta) {
+                    return v;
+                }
+            }
+        }
         List<Move> moves = s.getMoves(); 
         int ply = rootDepth - depth; 
-        orderer.order(moves, s, ply, null); 
+        orderer.order(moves, s, ply, ttMove); 
         for (Move m : moves) {
-            GameStatus fill = new GameStatus(s);
+            ZobristStatus fill = new ZobristStatus(s);
             fill.movePiece(m);
             int val = max(fill, depth - 1, alfa, beta);
             if (timeoutReached) {
-                return 0;
+                return 0;                      // abans del store: no es guarda res fals
             }
-            bestVal = Math.min(bestVal, val);
+            if (val < bestVal) {
+                bestVal = val;
+                bestMove = m;
+            }
             beta = Math.min(beta, bestVal);
             if (alfa >= beta) {
                 if (!m.isExplosion()) {          // les explosions ja s'ordenen pel balanç
@@ -247,6 +314,52 @@ public class MyPlayer implements IPlayer, IAuto {
                 break;                         // poda alfa
             }
         }
+        tt.store(s.getHash(), depth, toTT(bestVal, depth), flag(bestVal, alfaOrig, betaOrig), bestMove);
         return bestVal;
+    }
+
+    /**
+     * Valor per guardar a la taula. Una victòria val WIN + (profunditat que quedava a la fulla), que depèn
+     * del node; restant-hi la depth del node queda la distància a la victòria, que no en depèn.
+     * Exemple: victòria a 2 jugades d'un node amb depth 5 → WIN + 3; es guarda WIN + 3 - 5 = WIN - 2.
+     */
+    private static int toTT(int value, int depth) {
+        // Mateixos llindars que fromTT: un valor que ve d'una entrada profunda pot ser una victòria o
+        // derrota més enllà de l'horitzó del node (p.ex. -WIN + 2), i també s'ha de convertir.
+        if (value >= WIN - MAX_DEPTH) {
+            return value - depth;
+        } else if (value <= -WIN + MAX_DEPTH) {
+            return value + depth;
+        }
+        return value;
+    }
+
+    /**
+     * Operació inversa de {@link #toTT}: torna a posar el valor en termes del node actual.
+     * Exemple: WIN - 2 llegit amb depth 4 → WIN + 2 (a la fulla quedarien 4 - 2 = 2).
+     * El valor guardat pot ser més petit que WIN (WIN - 2), per això el llindar és WIN - MAX_DEPTH:
+     * una victòria mai no és a més de MAX_DEPTH jugades, i l'heurística no hi arriba mai (test valorsLlunyDeWin).
+     */
+    private static int fromTT(int value, int depth) {
+        if (value >= WIN - MAX_DEPTH) {
+            return value + depth;
+        } else if (value <= -WIN + MAX_DEPTH) {
+            return value - depth;
+        }
+        return value;
+    }
+
+    /**
+     * Tipus del valor d'un node respecte de les cotes amb què es va cridar. Val igual per a max i min,
+     * perquè sempre es compara contra les mateixes cotes originals.
+     */
+    private static byte flag(int bestVal, int alfaOrig, int betaOrig) {
+        if (bestVal >= betaOrig) {
+            return TranspositionTable.LOWER;   // hi ha hagut tall: el valor real és com a mínim aquest
+        } else if (bestVal <= alfaOrig) {
+            return TranspositionTable.UPPER;   // cap jugada ha millorat alfa: el valor real és com a màxim aquest
+        } else {
+            return TranspositionTable.EXACT;
+        }
     }
 }

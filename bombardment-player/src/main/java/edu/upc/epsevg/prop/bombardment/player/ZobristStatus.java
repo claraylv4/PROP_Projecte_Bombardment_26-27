@@ -10,26 +10,29 @@ import edu.upc.epsevg.prop.bombardment.PlayerType;
  * GameStatus que manté un hash Zobrist de 64 bits de la posició (tauler + qui mou), actualitzat
  * incrementalment a cada jugada. Serveix de clau per a la taula de transposició.
  *
- * <p>Què es REUTILITZA de GameStatus sense tocar-ho (s'hereta tal qual): getMoves, isLegal, getPos,
+ * <p>Què es REUTILITZA de GameStatus sense tocar-ho. Inclou getMoves, isLegal, getPos,
  * getSize, getCurrentPlayer, isGameOver, getWinner, getStoneCount, getGoalRow, explosionBalance, ...
- * La lògica del joc és la mateixa; aquí només s'hi afegeix el hash.
+ * La lògica del joc és la mateixa només s'afegeix el hash.
  *
- * <p>Què es SOBREESCRIU:
+ * <p>Què es sobreescriu
  * <ul>
- * <li>{@link #setCell}: l'únic lloc on canvia una casella (el criden els passos i les explosions de movePiece).</li>
- * <li>{@link #movePiece}: perquè el torn canvia a movePiece sense passar per setCell.</li>
+ * <li>{@link #setCell}, l'únic lloc on canvia una casella (el criden els passos i les explosions de movePiece).</li>
+ * <li>{@link #movePiece}, perquè el torn canvia a movePiece sense passar per setCell.</li>
  * </ul>
  *
- * <p>Què s'AFEGEIX: el camp hash, els constructors, {@link #getHash} i {@link #computeHash}.
+ * <p>Què s'afegeix el camp hash, els constructors, {@link #getHash} i {@link #computeHash}.
  */
 public class ZobristStatus extends GameStatus {
 
-    /** Mida màxima del tauler: l'índex de casella (y * MAX + x) no depèn de la mida real. */
+    /** Mida màxima del tauler. L'índex de casella (y * MAX + x) no depèn de la mida real. */
     private static final int MAX = 16;
 
+    /** Llavor fixa perquè els hashos i les proves siguin reproduïbles. */
+    private static final long SEED = 20261224L;
+
     /**
-     * Un número aleatori per a cada casella i color: Z[casella][0] = pedra de PLAYER1 (color 1),
-     * Z[casella][1] = pedra de PLAYER2 (color -1). És static: el comparteixen totes les posicions.
+     * Hi ha un número aleatori per a cada casella i color. Z[casella][0] correspon a PLAYER1,
+     * mentre que Z[casella][1] correspon a PLAYER2. És static perquè totes les posicions el comparteixin.
      */
     private static final long[][] Z = new long[MAX * MAX][2];
 
@@ -37,30 +40,33 @@ public class ZobristStatus extends GameStatus {
     private static final long TURN;
 
     static {
-        // TODO: omplir Z i TURN amb new Random(llavor fixa).nextLong(). Una llavor fixa fa que els
-        //       hashos (i per tant les proves) siguin reproduïbles.
-        TURN = 0L; // TODO: substituir pel valor aleatori
+        Random r = new Random(SEED);
+        for (int i = 0; i < MAX * MAX; i++) {
+            Z[i][0] = r.nextLong();
+            Z[i][1] = r.nextLong();
+        }
+        TURN = r.nextLong();
     }
 
     /** Hash de la posició actual. */
     private long hash;
 
     /**
-     * Per a l'arrel: el motor ens passa un GameStatus normal. super(s) copia el tauler, el torn, etc.
+     * Per a l'arrel, el motor ens passa un GameStatus normal. super(s) copia el tauler, el torn i altres dades.
      * Els constructors de GameStatus NO criden setCell, així que el hash s'ha de calcular aquí sencer.
      */
     public ZobristStatus(GameStatus s) {
         super(s);
-        // TODO: hash = computeHash();
+        hash = computeHash();
     }
 
     /**
-     * Per als fills a la cerca: copia la posició i el hash del pare, sense recalcular-lo.
-     * (Java tria aquest constructor, el més específic, quan li passes un ZobristStatus.)
+     * Per als fills a la cerca, copia la posició i el hash del pare, sense recalcular-lo.
+     * Java tria aquest constructor, el més específic, quan li passes un ZobristStatus.
      */
     public ZobristStatus(ZobristStatus s) {
         super(s);
-        // TODO: copiar el hash de s
+        hash = s.hash;
     }
 
     /** Hash de la posició (tauler + qui mou). */
@@ -69,15 +75,24 @@ public class ZobristStatus extends GameStatus {
     }
 
     /**
-     * Calcula el hash des de zero recorrent tot el tauler: XOR de Z de cada pedra, més TURN si mou PLAYER2.
+     * Calcula el hash des de zero recorrent tot el tauler. Combina Z de cada pedra i afegeix TURN si mou PLAYER2.
      * El fa servir el constructor des de GameStatus, i també els tests per comprovar que el hash
      * incremental coincideix amb aquest.
      */
     public long computeHash() {
         long h = 0L;
-        // TODO: per a cada casella (x, y) del tauler (getSize()), si hi ha pedra (getPos(x, y) != 0),
-        //       h ^= Z[index(x, y)][colorIndex(...)]
-        // TODO: si mou PLAYER2, h ^= TURN
+        int n = getSize();
+        for (int y = 0; y < n; y++) {
+            for (int x = 0; x < n; x++) {
+                int v = getPos(x, y);
+                if (v != 0) {
+                    h = h ^ Z[index(x, y)][colorIndex(v)];
+                }
+            }
+        }
+        if (getCurrentPlayer() == PlayerType.PLAYER2) {
+            h = h ^ TURN;
+        }
         return h;
     }
 
@@ -87,10 +102,14 @@ public class ZobristStatus extends GameStatus {
      */
     @Override
     protected void setCell(int x, int y, int v) {
-        // TODO: mirar què hi ha ARA a la casella (abans de super, després ja estarà sobreescrit)
-        //       i, si hi ha una pedra, treure-la del hash amb XOR
+        int old = getPos(x, y);
+        if (old != 0) {
+            hash = hash ^ Z[index(x, y)][colorIndex(old)];
+        }
         super.setCell(x, y, v);
-        // TODO: si v != 0, posar la pedra nova al hash amb XOR
+        if (v != 0) {
+            hash = hash ^ Z[index(x, y)][colorIndex(v)];
+        }
     }
 
     /**
@@ -100,7 +119,7 @@ public class ZobristStatus extends GameStatus {
     @Override
     public void movePiece(Move m) {
         super.movePiece(m);
-        // TODO: canvi de torn al hash
+        hash = hash ^ TURN;
     }
 
     /** Índex de la casella (x, y) a Z. */
@@ -108,9 +127,11 @@ public class ZobristStatus extends GameStatus {
         return y * MAX + x;
     }
 
-    /** Columna de Z per al color d'una pedra: 1 (PLAYER1) → 0, -1 (PLAYER2) → 1. */
+    /** Retorna 0 per a PLAYER1 i 1 per a PLAYER2. */
     private static int colorIndex(int v) {
-        // TODO
-        return 0;
+        if (v == 1) {
+            return 0;
+        }
+        return 1;
     }
 }

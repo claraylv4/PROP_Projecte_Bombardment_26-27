@@ -1,0 +1,18 @@
+Pas 3a de la v0.7: taula de transposició (ZobristStatus + TranspositionTable de 2^20 entrades, reemplaçar sempre)
+fent servir NOMÉS la jugada guardada per ordenar (pvMove a MoveOrderer a max/min); els valors es guarden però no es llegeixen.
+Executat el 2026-12-24 sobre el commit d63cc24 + canvis sense commit (ZobristStatus, TranspositionTable, MyPlayer).
+
+mvn test -> 27/27 correctes (HeuristicTest 12, TimeoutTest 5, ZobristTest 4, TranspositionTableTest 6).
+
+Profunditat fixa: v0.4 (commit 7436f5a) contra 3a. Les mateixes 93 posicions que a tests-v0.4.txt (llavor 42, entre 4 i 33
+jugades aleatòries): els nodes de la v0.4 coincideixen exactament amb els d'aquell fitxer. Jugador nou a cada posició
+(taula buida), MyPlayer(nom, depth). Nodes = suma de les iteracions 1..depth. Les dues versions a la mateixa JVM,
+amb 3 posicions d'escalfament per profunditat. Script: scripts/compare/compare.sh 7436f5a v0.4 3a 2 6
+
+| Prof. | Posicions | Mateix valor arrel | Mateixa jugada | Nodes v0.4 | Nodes 3a | Diferència | ms v0.4 | ms 3a |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 93 | 93/93 | 93/93 | 99 | 99 | +0,0% | 0,3 | 1,0 |
+| 3 | 93 | 93/93 | 93/93 | 1.114 | 926 | -16,8% | 1,2 | 1,6 |
+| 4 | 93 | 93/93 | 93/93 | 4.789 | 2.927 | -38,9% | 5,3 | 4,3 |
+| 5 | 93 | 93/93 | 93/93 | 47.816 | 25.051 | -47,6% | 48,9 | 27,7 |
+| 6 | 93 | 93/93 | 93/93 | 196.699 | 80.554 | -59,0% | 196,9 | 92,7 |
