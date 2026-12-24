@@ -80,3 +80,24 @@ amb la suspensió de l'ordinador bloquejada. Referència: v0.4 vs profe1 = 54,5%
 | `fase5-kh-profe1-20261218-130329` | challenge | +k+h vs profe1 | 38-59-3 · **39,5% ± 4,8** · prof. 5,95 vs 5,55 · temps màx. 214 ms · 0 incidències |
 | `fase5-kh-vs-v04-20261218-132856` | challenge | +k+h vs v0.4 | 38-62-0 · **38,0% ± 4,9** · prof. 5,91 vs 5,83 · 0 incidències |
 | `fase5-killers-vs-v04-20261218-135608` | challenge | +killers vs v0.4 | 43-54-3 · **44,5% ± 4,9** · prof. 6,15 vs 6,04 · 0 incidències |
+
+## 006_heuristica_ablacio · v0.6: ablació de l'heurística sobre la v0.4
+
+Sense canvis al jugador: el codi és el de la v0.4 (ordenació, sense killers ni history). Es repeteix l'ablació de la v0.3
+ara que la cerca arriba més avall, amb pesos nous per a l'amenaça (3) i la cursa (5). Pesos = (material, amenaça,
+fragilitat, cursa); pes 0 = terme desactivat. Challenges a 200 ms/jugada, un darrere l'altre, amb la suspensió de
+l'ordinador bloquejada. Ablació contra profe1 el 23/12 sobre el commit `7436f5a`; cara a cara el 23/12 sobre el
+commit `0328def` (mateix jugador). Referència: v0.4 (10, 0, 2, 0) vs profe1 = 54,5% ± 5,0 (carpeta 004, 17/12).
+
+| Fitxer | Tipus | Variant (pesos) | Resultat |
+|---|---|---|---|
+| `tests-v0.6.txt` | `mvn test` | `TimeoutTest` + `HeuristicTest` | 17/17 tests correctes |
+| `fase6-material-profe1-20261223-162704` | challenge, `prova-50`, 100 partides | només material (10, 0, 0, 0) vs profe1 | 33-66-1 · **33,5% ± 4,7** · Elo −119 · prof. 6,24 vs 5,50 · temps màx. 213 ms · 0 incidències |
+| `fase6-amenaca-profe1-20261223-165106` | challenge, `prova-50`, 100 partides | + amenaça (10, 8, 2, 0) vs profe1 | 45-53-2 · **46,0% ± 5,0** · Elo −28 · prof. 5,95 vs 5,67 · temps màx. 213 ms · 0 incidències |
+| `fase6-amenaca-suau-profe1-20261223-171529` | challenge, `prova-50`, 100 partides | + amenaça suau (10, 3, 2, 0) vs profe1 | 55-44-1 · **55,5% ± 5,0** · Elo +38 · prof. 5,91 vs 5,64 · temps màx. 217 ms · 0 incidències |
+| `fase6-cursa-suau-profe1-20261223-174031` | challenge, `prova-50`, 100 partides | + cursa suau (10, 0, 2, 5) vs profe1 | 35-61-4 · **37,0% ± 4,7** · Elo −92 · prof. 5,70 vs 5,83 · temps màx. 214 ms · 0 incidències |
+| `fase6-amenaca-suau-vs-ref-200-20261223-231427` | challenge, `prova-100` (\*), 200 partides | amenaça suau (10, 3, 2, 0) vs referència (10, 0, 2, 0) | 87-103-10 · **46,0% ± 3,4** · Elo −28 · prof. 6,29 vs 6,27 · temps màx. 215 / 213 ms · 0 incidències |
+
+(\*) `openings/prova-100-8x8.txt`: joc d'obertures propi (el professor permet fer-ne), 100 obertures 8x8 de 4 plies
+aleatòries (només passos), llavor 2027, generat amb `Openings` de `bombardment-api`. No comparteix cap obertura amb
+`prova-50` ni amb `benchmark-A`/`benchmark-B`.
