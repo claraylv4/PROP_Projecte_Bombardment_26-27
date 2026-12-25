@@ -16,6 +16,9 @@ class HeuristicTest {
     private static final PlayerType W = PlayerType.PLAYER1;
     private static final PlayerType B = PlayerType.PLAYER2;
 
+    /** Per als tests de propietats: la heurística per defecte i les dues variants d'avanç de la v0.8. */
+    private static final Heuristic[] TOTES = {new Heuristic(), new Heuristic(1, false), new Heuristic(1, true)};
+
     private static int eval(Heuristic h, String fen, PlayerType p) {
         return h.evaluate(GameStatus.fromFen(fen), p);
     }
@@ -84,23 +87,68 @@ class HeuristicTest {
         assertTrue(eval(h, igual.replace(" w", " b"), W) < 0, "mouen negres: la guanyen elles");
     }
 
+    // ------------------------------------------------------------------ 5. avanç (v0.8)
+
+    /** Només el terme d'avanç, amb pes 1 (1 punt per fila; bonus 6 i 12 a les dues files abans de la meta). */
+    private static Heuristic avanc(boolean segur) {
+        return new Heuristic(0, 0, 0, 0, 1, segur);
+    }
+
+    @Test
+    void avancSumaTotesLesPedres() {
+        // Blanques d3 i e3 (2 files avançades cadascuna), negra a a8 (0): 2 + 2 = 4.
+        String dues = "B......./......../......../......../......../...WW.../......../........ w";
+        // La mateixa amb e3 a e4: una fila més, un punt més.
+        String unaMes = "B......./......../......../......../....W.../...W..../......../........ w";
+        assertEquals(4, eval(avanc(false), dues, W));
+        assertEquals(5, eval(avanc(false), unaMes, W));
+    }
+
+    @Test
+    void bonusALaZonaFinal() {
+        // Una blanca sola, negra a h8 (avanç 0) que no la toca. Fila 5 (r = 4): 4. Fila 6 (r = 5): 5 + 6.
+        // Fila 7 (r = 6): 6 + 12. Les dues últimes files abans de la meta valen molt més que les altres.
+        assertEquals(4, eval(avanc(false), ".......B/......../......../...W..../......../......../......../........ w", W));
+        assertEquals(11, eval(avanc(false), ".......B/......../...W..../......../......../......../......../........ w", W));
+        assertEquals(18, eval(avanc(false), ".......B/...W..../......../......../......../......../......../........ w", W));
+        // Amb avanç segur, si ningú la toca, el bonus es manté.
+        assertEquals(18, eval(avanc(true), ".......B/...W..../......../......../......../......../......../........ w", W));
+    }
+
+    @Test
+    void avancSegurTreuElBonusSiLaToquen() {
+        // Blanca a d7 tocant la negra d'e8: la negra la pot fer esclatar. Sense "segur" val 18; amb "segur", només 6.
+        String tocada = "....B.../...W..../......../......../......../......../......../........ w";
+        assertEquals(18, eval(avanc(false), tocada, W));
+        assertEquals(6, eval(avanc(true), tocada, W));
+    }
+
+    @Test
+    void posicioInicialAvancZero() {
+        for (Heuristic h : TOTES) {
+            assertEquals(0, h.evaluate(new GameStatus(8), W));
+        }
+    }
+
     // ------------------------------------------------------------------ propietats generals
 
     @Test
     void simetriaMirall() {
-        Heuristic h = new Heuristic();
-        for (int seed = 0; seed < 200; seed++) {
-            GameStatus s = TestUtils.randomPosition(seed, 10 + seed % 50);
-            assertEquals(h.evaluate(s, W), h.evaluate(TestUtils.mirror(s), B), "seed " + seed + ": " + s.toFen());
+        for (Heuristic h : TOTES) {
+            for (int seed = 0; seed < 200; seed++) {
+                GameStatus s = TestUtils.randomPosition(seed, 10 + seed % 50);
+                assertEquals(h.evaluate(s, W), h.evaluate(TestUtils.mirror(s), B), "seed " + seed + ": " + s.toFen());
+            }
         }
     }
 
     @Test
     void antisimetria() {
-        Heuristic h = new Heuristic();
-        for (int seed = 0; seed < 200; seed++) {
-            GameStatus s = TestUtils.randomPosition(seed, 10 + seed % 50);
-            assertEquals(h.evaluate(s, W), -h.evaluate(s, B), "seed " + seed + ": " + s.toFen());
+        for (Heuristic h : TOTES) {
+            for (int seed = 0; seed < 200; seed++) {
+                GameStatus s = TestUtils.randomPosition(seed, 10 + seed % 50);
+                assertEquals(h.evaluate(s, W), -h.evaluate(s, B), "seed " + seed + ": " + s.toFen());
+            }
         }
     }
 
@@ -115,10 +163,11 @@ class HeuristicTest {
 
     @Test
     void valorsLlunyDeWin() {
-        Heuristic h = new Heuristic();
-        for (int seed = 0; seed < 200; seed++) {
-            GameStatus s = TestUtils.randomPosition(seed, 10 + seed % 60);
-            assertTrue(Math.abs(h.evaluate(s, W)) < MyPlayer.WIN / 100, "seed " + seed);
+        for (Heuristic h : TOTES) {
+            for (int seed = 0; seed < 200; seed++) {
+                GameStatus s = TestUtils.randomPosition(seed, 10 + seed % 60);
+                assertTrue(Math.abs(h.evaluate(s, W)) < MyPlayer.WIN / 100, "seed " + seed);
+            }
         }
     }
 

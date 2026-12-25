@@ -4,13 +4,6 @@ Una entrada per etapa, en ordre cronològic. Cada entrada té data, tag de GitHu
 quines proves s'han fet i amb quin resultat, i els fitxers que ho avalen (a `../experiments/`).
 Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 
-## 2026-12-DD · `tag`
-- **Què s'ha fet:** 
-- **Proves:** 
-- **Resultat:** 
-- **Fitxers:** 
-- **Conclusió:** 
-
 ## 2026-12-04 · `v0.0`
 - **Què s'ha fet:** Enteniment del codi i del joc, primeres partides manuals contra el profe1, començar amb el codi minmax però inacabat 
 - **Proves:** huma vs profe1 
@@ -29,7 +22,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 `experiments/001_minmax_no_ids/fase1-random-20261211-101521.html` i `.csv`, `experiments/001_minmax_no_ids/fase1-profe1-20261211-101721.html` i `.csv`, partides de la UI 
 `experiments/001_minmax_no_ids/partida-20261211-{100350,100557,100650,100729,100749}.html` i `.csv`, 
 `experiments/001_minmax_no_ids/partida-20261211-094517.txt`.
-- **Conclusió:** La cerca funciona però encara no guanya sempre a profe1 perque l'heurística és trivial i la profunditat més baixa. La nostra profunditat és de 4 que competeix contra la de profe1 que és de 5.17 que vol dir que està explorant un ~29% que nosaltres. Profe1 arriba més avall perquè aprofita tot el temps, el nostre jugador explora menys perquè no aprofita tot el temps que té. 
+- **Conclusió:** La cerca funciona però encara no guanya sempre a profe1 perque l'heurística és trivial i la profunditat més baixa. La nostra profunditat és de 4 que competeix contra la de profe1 que és de 5.17 que vol dir que arriba un ~29% més avall que nosaltres. Profe1 arriba més avall perquè aprofita tot el temps, el nostre jugador explora menys perquè no aprofita tot el temps que té. 
 
 ## 2026-12-11 · tag `v0.2-ids`
 - **Què s'ha fet:** Aprofundiment iteratiu limitat per temps (commit `0a3f9c9`). Bucle de profunditat 1, 2, 3… que crida la cerca alfa-beta sencera. Quan el motor crida `timeout()`, el flag `volatile timeoutReached`, comprovat a cada node, atura la cerca i la iteració a mitges es descarta: es retorna la millor jugada de la darrera iteració completada. Jugada de reserva per si no s'acaba ni la profunditat 1, retorn immediat si només hi ha una jugada legal, i la millor jugada de la iteració anterior es mira primer. Heurística encara trivial (diferència de pedres).
@@ -83,13 +76,13 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 
   L'estalvi creix amb la profunditat. Com més nivells queden per sota, més gran és el subarbre que penja de cada branca podada, i per tant cada tall bo estalvia més nodes: a profunditat 2 gairebé no es nota (−4%), i a profunditat 6 ens estalviem el 42%. La contrapartida és que cada node costa un 40% més, perquè cal puntuar i ordenar les jugades. Per això a profunditat 4 la v0.4 encara és més lenta, i a partir de profunditat 5 ja és més ràpida. Com que a les partides de veritat juguem entre profunditat 5 i 6 (5,72 de mitjana), a la pràctica compensa.
 
-  Com que l'ordenació no canvia la resposta, tot el temps estalviat es converteix en profunditat. Amb el mateix temps per jugada arribem a 5,72, per primer cop per sobre del profe1 (5,40). L'heurística ens havia fet baixar de 6,16 (v0.2) a 4,90 (v0.3). Ara n'hem recuperat 0,82 dels 1,26 nivells perduts, prop de dos terços.
+  Com que l'ordenació no canvia la resposta, tot el temps estalviat es converteix en profunditat. Amb el mateix temps per jugada arribem a 5,72, altre cop per sobre del profe1 (5,40), com a la v0.2. L'heurística ens havia fet baixar de 6,16 (v0.2) a 4,90 (v0.3). Ara n'hem recuperat 0,82 dels 1,26 nivells perduts, prop de dos terços.
 
   Contra profe1, la puntuació passa del 31,5% ± 4,6 (v0.3) al 54,5% ± 5,0 (v0.4). Són 23 punts de diferència, molt més que l'error, així que la millora és significativa.
 
   Al cara a cara, la v0.4 treu un 73% contra la v0.3, 23 punts per sobre del 50% que donaria un empat. Això és unes cinc vegades l'error (±4,4), així que la v0.4 és clarament millor que la v0.3.
 
-  Ara intentarem millorar l'heurística i provar killers i history per separat per veuer què aporten cadascun. 
+  Ara intentarem millorar l'heurística i provar killers i history per separat per veure què aporten cadascun. 
 
 ## 2026-12-18 · `v0.5 killers-history`
 - **Què s'ha fet:** A la versió anterior ja teníem killers i history a la nova classe `MoveOrderer` però estaven desactivats. Ara els hem connectat a la cerca per veure si podem aconseguir més profunditat. Tant `killers` com  `history` aprenen durant la cerca quines jugades provoquen talls, i les posen davant de les branques que venen després. Només les fem servir per als passos, no per les explosions ja que s'ordenen per balanç. Llavors, quan un pas provoca un tall a `max` o `min`, es guarda com a killer i s'actualitza a la `history`. 
@@ -174,7 +167,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
   | + amenaça | 10, 8, 2, 0 | 45-53-2 | **46,0% ± 5,0** | −28 | 5,95 vs 5,67 | 213 ms | 26,0% ± 4,4 |
   | + amenaça suau | 10, 3, 2, 0 | 55-44-1 | **55,5% ± 5,0** | +38 | 5,91 vs 5,64 | 217 ms | — |
   | + cursa suau | 10, 0, 2, 5 | 35-61-4 | **37,0% ± 4,7** | −92 | 5,70 vs 5,83 | 214 ms | — |
-  | amenaça suau (10,3,2,0) vs referència (10,0,2,0) | 87-103-10 | **46,0% ± 3,4** | −28 | 6,29 vs 6,27 | 215 / 213 ms |
+  | amenaça suau vs referència | 10, 3, 2, 0 vs 10, 0, 2, 0 | 87-103-10 | **46,0% ± 3,4** | −28 | 6,29 vs 6,27 | 215 / 213 ms | — |
 
   Contra profe1, 100 partides (`prova-50`), 200 ms/jugada, executades una darrere l'altra amb la suspensió de l'ordinador bloquejada. Cap incidència en cap challenge. A la v0.3, la cursa es va provar amb pes 20 (10, 0, 2, 20) i va treure un 15,0% ± 3,6. 
 
@@ -185,7 +178,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 `fase6-amenaca-suau-profe1-20261223-171529.csv` i `.html` 
 `fase6-cursa-suau-profe1-20261223-174031.csv` i `.html`
 `fase6-material-profe1-20261223-162704.csv` i `.html`
-`tests.v0.4.txt` 
+`tests-v0.6.txt` 
 `fase6-amenaca-suau-vs-ref-200-20261223-231427.csv` i `.html`
 
 `openings/prova-100-8x8.txt`
@@ -206,3 +199,53 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
   Mantenim els pesos per defecte de la v0.4 (10, 0, 2, 0). La fragilitat queda demostrada, cap pes d'amenaça millora la referència de manera significativa i la cursa empitjora amb tots els pesos provats.
 
   Com a propers passos, implementarem una taula de transposició amb hash Zobrist (v0.7). Més endavant decidirem si redissenyem la cursa perquè tingui en compte si la pedra està en perill, o si la descartem.
+
+## 2026-12-24 · `v0.7 zobrist-tt`
+- **Què s'ha fet:** Taula de transposició amb hash Zobrist (commit `071b99a`). A una mateixa posició s'hi pot arribar amb les jugades en un ordre diferent, i fins ara l'analitzàvem cada vegada.
+
+  `ZobristStatus` és una subclasse de `GameStatus` que manté un hash de 64 bits del tauler i de qui mou. Cada parella casella-color té un número aleatori, i el hash és la XOR dels de totes les pedres. S'actualitza a cada jugada sense recórrer tot el tauler: sobreescrivim `setCell` per a les pedres i `movePiece` per al torn.
+
+  `TranspositionTable` té 2^20 entrades i sempre reemplaça l'antiga. De cada posició guarda el valor, la profunditat, si el valor és exacte o una cota, i la millor jugada. La fem servir per a dues coses: mirar primer la jugada guardada (ordenar) i reaprofitar el valor si es va calcular amb prou profunditat (tallar). Es conserva entre jugades i es buida si canviem de color.
+
+- **Proves:**
+  - Tests JUnit del hash i de la taula.
+  - Profunditat fixa contra la v0.4: 93 posicions aleatòries i 150 de final de partida, profunditats 2 a 6.
+  - 4 challenges de 100 partides (`prova-50`) i el benchmark 1 (`benchmark-A`, 200 partides), a 200 ms. «Només ordenar» és la v0.7 sense reaprofitar valors.
+- **Resultat:**
+  - Hash: en 500 partides aleatòries, l'incremental sempre coincideix amb el calculat des de zero. Cap col·lisió en 9.909 posicions.
+  - Nodes a profunditat 6 (93 posicions): 196.699 la v0.4, 80.554 només ordenant (−59%) i 53.345 la v0.7 (−73%).
+  - Finals: mateixa jugada en 150/150 i mateix valor en 149/150. En l'altra, la taula reaprofita una entrada més profunda i veu una derrota real que la v0.4 no veu fins a profunditat 8.
+
+  | Variant | Rival | V-D-T | Puntuació | Prof. (nostra vs rival) | HUNG |
+  |---|---|---|---|---|---|
+  | v0.7 | profe1 | 68-27-5 | 70,5% ± 4,4 | 7,09 vs 5,81 | 2 |
+  | v0.7 | v0.4 | 59-32-9 | 63,5% ± 4,6 | 7,92 vs 6,51 | 2 |
+  | només ordenar | v0.4 | 52-42-6 | 55,0% ± 4,8 | 6,64 vs 6,30 | 0 |
+  | v0.7 | només ordenar | 53-39-8 | 57,0% ± 4,7 | 7,66 vs 6,65 | 2 |
+  | v0.7 (`benchmark-A`) | profe1 | 121-67-12 | 63,5% ± 3,3 | 7,11 vs 5,76 | 3 |
+
+  Referència: v0.4 vs profe1 = 54,5% ± 5,0. HUNG vol dir que el jugador no respon a temps i perd la partida.
+- **Fitxers:** `experiments/007_zobrist/`: `tests-zobrist.txt`, `tests-3a.txt`, `tests-3b.txt`, i els `.html` i `.csv` de `fase7-*`.
+- **Conclusió:** Contra profe1 hem passat del 54,5% al 70,5% amb les mateixes obertures. Són 16 punts, unes 2,4 vegades l'error combinat, així que la millora és significativa. Al benchmark, amb unes altres obertures, traiem un 63,5%. Contra la v0.4, ordenar i tallar junts donen una millora clara (63,5% ± 4,6). Per separat, tots dos apunten a millorar, però cap supera clarament l'error.
+
+## 2026-12-24 · `v0.7.1 arreglo-hung`
+- **Què s'ha fet:** Arreglar els HUNG de la v0.7 (commit `9b1dbcf`). La taula guardava objectes `Move`. Quan se'n reemplaçava un, Java no n'alliberava la memòria fins a fer una neteja completa. Cada unes 50 partides s'omplia (~690 MB) i la neteja aturava el jugador més de 100 ms. Ara cada jugada es guarda codificada en un `int`. La cerca no canvia.
+- **Proves:**
+  - `mvn test`, amb 3 tests nous de la codificació.
+  - Comparació amb la v0.7 a profunditat fixa, amb les mateixes 93 i 150 posicions.
+  - Registre de les pauses de memòria abans i després, en 100 partides contra profe1.
+  - 2 challenges de 100 partides (`prova-50`) i el benchmark 1 (200 partides), a 200 ms.
+- **Resultat:**
+  - Tests 30/30.
+  - Mateix valor, jugada i nodes que la v0.7 en 93/93 i 150/150 posicions.
+  - Pausa mitjana de memòria: de 26 ms a 0,31 ms. Memòria retinguda: de ~690 MB a 19 MB estables.
+
+  | Rival | V-D-T | Puntuació | Prof. (nostra vs rival) |
+  |---|---|---|---|
+  | profe1 | 71-24-5 | 73,5% ± 4,3 | 7,13 vs 5,71 |
+  | v0.4 | 60-23-17 | 68,5% ± 4,2 | 8,78 vs 6,86 |
+  | profe1 (`benchmark-A`) | 127-61-12 | 66,5% ± 3,2 | 7,29 vs 5,85 |
+
+  Temps màxim 214 ms, cap incidència.
+- **Fitxers:** `experiments/007_zobrist/v0.7.1/` i `experiments/007_zobrist/diagnosi-hung/`.
+- **Conclusió:** La puntuació contra profe1 puja del 70,5% al 73,5%, però la diferència és dins de l'error i no podem dir que jugui millor. El que demostra que el bug està arreglat és que hem passat de 9 HUNG en 500 partides a cap en 400, i que la memòria ja no s'omple.

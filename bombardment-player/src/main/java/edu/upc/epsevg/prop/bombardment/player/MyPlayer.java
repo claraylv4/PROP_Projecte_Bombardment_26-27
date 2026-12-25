@@ -56,6 +56,9 @@ public class MyPlayer implements IPlayer, IAuto {
     /** Ordenació de jugades. Killers i history es poden activar amb el constructor de 4 paràmetres. */
     private final MoveOrderer orderer;
 
+    /** Quiescence a les fulles (v0.8): vegeu {@link #quiesceMax}. S'activa amb el constructor de 5 paràmetres. */
+    private final boolean quiescence;
+
     /** Jugador per a la competició: aprofundiment iteratiu limitat pel temps. */
     public MyPlayer() {
         this("PROPlemes", 0);
@@ -70,7 +73,7 @@ public class MyPlayer implements IPlayer, IAuto {
      * (No hi ha MyPlayer(int): PlayerFactory tria el constructor pel nombre d'arguments i es podria confondre amb MyPlayer(String).)
      */
     public MyPlayer(String name, int depth) {
-        this(name, depth, new Heuristic(), false, false);
+        this(name, depth, new Heuristic(), false, false, false);
     }
 
     /**
@@ -78,7 +81,7 @@ public class MyPlayer implements IPlayer, IAuto {
      * Exemple: {@code MyPlayer(senseCursa,0,10,8,2,0)}.
      */
     public MyPlayer(String name, int depth, int wMaterial, int wThreat, int wFragility, int wRace) {
-        this(name, depth, new Heuristic(wMaterial, wThreat, wFragility, wRace), false, false);
+        this(name, depth, new Heuristic(wMaterial, wThreat, wFragility, wRace), false, false, false);
     }
 
     /**
@@ -86,13 +89,23 @@ public class MyPlayer implements IPlayer, IAuto {
      * Exemple: {@code MyPlayer(killers,0,true,false)}.
      */
     public MyPlayer(String name, int depth, boolean useKillers, boolean useHistory) {
-        this(name, depth, new Heuristic(), useKillers, useHistory);
+        this(name, depth, new Heuristic(), useKillers, useHistory, false);
     }
 
-    private MyPlayer(String name, int depth, Heuristic heuristic, boolean useKillers, boolean useHistory) {
+    /**
+     * Per als challenges de la v0.8: quiescence i terme d'avanç de l'heurística (la resta de pesos, per defecte).
+     * Exemple: {@code MyPlayer(Q,0,true,0,false)} = només quiescence; {@code MyPlayer(A,0,false,1,true)} = avanç segur.
+     */
+    public MyPlayer(String name, int depth, boolean quiescence, int wAdvance, boolean safeAdvance) {
+        this(name, depth, new Heuristic(wAdvance, safeAdvance), false, false, quiescence);
+    }
+
+    private MyPlayer(String name, int depth, Heuristic heuristic, boolean useKillers, boolean useHistory,
+            boolean quiescence) {
         this.name = name;
         this.fixedDepth = depth;
         this.heuristic = heuristic;
+        this.quiescence = quiescence;
         this.orderer = new MoveOrderer(useKillers, useHistory);
         this.tt = new TranspositionTable(TT_SIZE);
     }
@@ -206,7 +219,7 @@ public class MyPlayer implements IPlayer, IAuto {
             return valorTerminal(s, depth);
         }
         if (depth == 0) {
-            return evaluate(s, jo);
+            return quiescence ? quiesceMax(s, alfa, beta, 0) : evaluate(s, jo);
         }
         // Consulta a la taula, abans de generar les jugades: si ens deixa retornar, ens les estalviem.
         Move ttMove = null;
@@ -269,7 +282,7 @@ public class MyPlayer implements IPlayer, IAuto {
             return valorTerminal(s, depth);
         }
         if (depth == 0) {
-            return evaluate(s, jo);
+            return quiescence ? quiesceMin(s, alfa, beta, 0) : evaluate(s, jo);
         }
         // Consulta a la taula, abans de generar les jugades: si ens deixa retornar, ens les estalviem.
         Move ttMove = null;
@@ -316,6 +329,144 @@ public class MyPlayer implements IPlayer, IAuto {
         }
         tt.store(s.getHash(), depth, toTT(bestVal, depth), flag(bestVal, alfaOrig, betaOrig), bestMove);
         return bestVal;
+    }
+
+    // ------------------------------------------------------------------ quiescence (v0.8)
+
+    /**
+     * Quiescence per al jugador que maximitza ({@code jo} mou). S'hi arriba a les fulles de la cerca normal
+     * (depth == 0): en comptes d'avaluar directament, es continuen mirant només les jugades tàctiques
+     * ({@link #tacticalMoves}) fins que la posició queda tranquil·la. Evita l'efecte horitzó: avaluar una posició
+     * on qui mou té una explosió guanyadora pendent, com si no hi fos.
+     *
+     * <p>"Stand pat": qui mou sempre pot no fer cap jugada tàctica (i fer un pas tranquil), i llavors la posició
+     * val el que diu l'heurística. Per això l'heurística és una cota inferior del valor per a max: si ja arriba
+     * a beta, es talla sense mirar cap jugada.
+     *
+     * <p>No consulta ni omple la taula de transposició. Acaba sempre: una explosió amb balanç positiu treu com a
+     * mínim 3 pedres del tauler (ella mateixa i 2 rivals), i una jugada guanyadora acaba la partida.
+     *
+     * @param qply jugades fetes dins de la quiescence (0 = la fulla de la cerca normal, que ja s'ha comptat)
+     */
+    private int quiesceMax(GameStatus s, int alfa, int beta, int qply) {
+        if (timeoutReached) {
+            return 0;                          // la iteració es descartarà
+        }
+        if (s.isGameOver()) {
+            return valorTerminal(s, -qply);    // més enllà de la fulla: com més lluny, menys val la victòria
+        }
+        int standPat = evaluate(s, jo);
+        if (standPat >= beta) {
+            return standPat;                   // ja és prou bo sense fer res tàctic: poda beta
+        }
+        int bestVal = standPat;
+        alfa = Math.max(alfa, standPat);
+        for (Move m : tacticalMoves(s)) {
+            ++nodes;                           // cada fill de la quiescence és un node nou
+            GameStatus fill = new GameStatus(s);   // sense hash: aquí no es fa servir la taula
+            fill.movePiece(m);
+            int val = quiesceMin(fill, alfa, beta, qply + 1);
+            if (timeoutReached) {
+                return 0;
+            }
+            bestVal = Math.max(bestVal, val);
+            alfa = Math.max(alfa, bestVal);
+            if (alfa >= beta) {
+                break;                         // poda beta
+            }
+        }
+        return bestVal;
+    }
+
+    /** El mateix que {@link #quiesceMax} per al jugador que minimitza: l'heurística és una cota superior. */
+    private int quiesceMin(GameStatus s, int alfa, int beta, int qply) {
+        if (timeoutReached) {
+            return 0;
+        }
+        if (s.isGameOver()) {
+            return valorTerminal(s, -qply);
+        }
+        int standPat = evaluate(s, jo);
+        if (standPat <= alfa) {
+            return standPat;                   // poda alfa
+        }
+        int bestVal = standPat;
+        beta = Math.min(beta, standPat);
+        for (Move m : tacticalMoves(s)) {
+            ++nodes;
+            GameStatus fill = new GameStatus(s);
+            fill.movePiece(m);
+            int val = quiesceMax(fill, alfa, beta, qply + 1);
+            if (timeoutReached) {
+                return 0;
+            }
+            bestVal = Math.min(bestVal, val);
+            beta = Math.min(beta, bestVal);
+            if (alfa >= beta) {
+                break;                         // poda alfa
+            }
+        }
+        return bestVal;
+    }
+
+    /**
+     * Jugades tàctiques de qui mou, les úniques que mira la quiescence:
+     * <ul>
+     * <li>una jugada que guanya ara mateix (un pas a la fila del fons, o una explosió que s'endú totes les pedres
+     * rivals i no totes les pròpies): si n'hi ha una, es retorna només aquesta, perquè no cal mirar res més;</li>
+     * <li>si no, les explosions amb balanç positiu (s'enduen més pedres rivals que pròpies), de més a menys balanç.</li>
+     * </ul>
+     * No crida getMoves(): recorre el tauler una vegada, perquè a les fulles normalment no n'hi ha cap.
+     */
+    static List<Move> tacticalMoves(GameStatus s) {
+        PlayerType me = s.getCurrentPlayer();
+        int n = s.getSize();
+        int mine = me.getColor();
+        int goal = s.getGoalRow(me);
+        int from = goal - me.forward();        // fila des d'on un pas arriba al fons
+        for (int x = 0; x < n; x++) {
+            if (s.getPos(x, from) != mine) {
+                continue;
+            }
+            for (int tx = Math.max(0, x - 1); tx <= Math.min(n - 1, x + 1); tx++) {
+                if (s.getPos(tx, goal) == 0) {
+                    return List.of(Move.step(x, from, tx, goal));
+                }
+            }
+        }
+        int myStones = s.getStoneCount(me);
+        int theirStones = s.getStoneCount(me.opposite());
+        List<int[]> cand = new ArrayList<>();  // {balanç, x, y}
+        for (int y = 0; y < n; y++) {
+            for (int x = 0; x < n; x++) {
+                if (s.getPos(x, y) != mine) {
+                    continue;
+                }
+                int own = 0, opp = 0;          // pedres que s'enduria l'explosió (own inclou la que esclata)
+                for (int yy = Math.max(0, y - 1); yy <= Math.min(n - 1, y + 1); yy++) {
+                    for (int xx = Math.max(0, x - 1); xx <= Math.min(n - 1, x + 1); xx++) {
+                        int u = s.getPos(xx, yy);
+                        if (u == mine) {
+                            own++;
+                        } else if (u != 0) {
+                            opp++;
+                        }
+                    }
+                }
+                if (opp == theirStones && own < myStones) {
+                    return List.of(Move.explosion(x, y));   // s'endú totes les rivals: guanya
+                }
+                if (opp > own) {               // balanç = opp - own, el mateix que explosionBalance()
+                    cand.add(new int[] {opp - own, x, y});
+                }
+            }
+        }
+        cand.sort((a, b) -> Integer.compare(b[0], a[0]));
+        List<Move> moves = new ArrayList<>(cand.size());
+        for (int[] c : cand) {
+            moves.add(Move.explosion(c[1], c[2]));
+        }
+        return moves;
     }
 
     /**

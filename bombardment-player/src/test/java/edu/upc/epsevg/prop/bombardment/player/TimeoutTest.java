@@ -62,6 +62,20 @@ class TimeoutTest {
     }
 
     @Test
+    void respostaATempsAmbQuiescence() throws InterruptedException {
+        // v0.8: la quiescence també ha de mirar el timeout. Posició inicial, final de partida i
+        // posicions de mig joc aleatòries (amb contacte entre pedres, on la quiescence treballa).
+        moveWithTimeout(new MyPlayer("q", 0, true, 1, true), new GameStatus(8), 200, 250);
+        moveWithTimeout(new MyPlayer("q", 0, true, 1, true), GameStatus.fromFen(FINAL), 200, 250);
+        for (int seed = 0; seed < 5; seed++) {
+            GameStatus s = TestUtils.randomPosition(seed, 20 + 5 * seed);
+            if (!s.isGameOver()) {
+                moveWithTimeout(new MyPlayer("q", 0, true, 1, true), s, 200, 250);
+            }
+        }
+    }
+
+    @Test
     void timeoutImmediatRetornaReserva() throws InterruptedException {
         PlayerMove pm = moveWithTimeout(new MyPlayer(), new GameStatus(8), 1, 50);
         System.out.println("profunditat completada amb timeout immediat: " + pm.getMaxDepthReached());

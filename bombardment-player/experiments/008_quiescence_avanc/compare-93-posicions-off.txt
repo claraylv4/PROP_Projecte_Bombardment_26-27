@@ -1,0 +1,13 @@
+Posicions: 93
+| Prof. | Posicions | Mateix valor arrel | Mateixa jugada | Nodes v0.7.1 | Nodes v0.8-off | Diferència | ms v0.7.1 | ms v0.8-off |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 93 | 93/93 | 93/93 | 97 | 97 | +0.0% | 0.3 | 0.3 |
+  posicions amb victòria/derrota segura a l'arrel (v0.4): 6
+| 3 | 93 | 93/93 | 93/93 | 891 | 891 | +0.0% | 0.7 | 0.6 |
+  posicions amb victòria/derrota segura a l'arrel (v0.4): 13
+| 4 | 93 | 93/93 | 93/93 | 2,636 | 2,636 | +0.0% | 1.4 | 1.5 |
+  posicions amb victòria/derrota segura a l'arrel (v0.4): 15
+| 5 | 93 | 93/93 | 93/93 | 18,773 | 18,773 | +0.0% | 8.6 | 9.1 |
+  posicions amb victòria/derrota segura a l'arrel (v0.4): 16
+| 6 | 93 | 93/93 | 93/93 | 53,345 | 53,345 | +0.0% | 26.4 | 27.5 |
+  posicions amb victòria/derrota segura a l'arrel (v0.4): 19

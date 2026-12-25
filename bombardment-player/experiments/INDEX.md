@@ -101,3 +101,47 @@ commit `0328def` (mateix jugador). Referència: v0.4 (10, 0, 2, 0) vs profe1 = 5
 (\*) `openings/prova-100-8x8.txt`: joc d'obertures propi (el professor permet fer-ne), 100 obertures 8x8 de 4 plies
 aleatòries (només passos), llavor 2027, generat amb `Openings` de `bombardment-api`. No comparteix cap obertura amb
 `prova-50` ni amb `benchmark-A`/`benchmark-B`.
+
+## 008_quiescence_avanc · v0.8: quiescence i terme d'avanç (primera ronda de filtre)
+
+Codi nou (sense commit, sobre `9b1dbcf`): quiescence a les fulles (`MyPlayer.quiesceMax/quiesceMin/tacticalMoves`:
+explosions amb balanç > 0 i jugades guanyadores, amb *stand pat*) i terme d'avanç a `Heuristic` (files avançades
+sumades per a totes les pedres + bonus 6/12 a les dues files abans de la meta; idea i escala de l'anàlisi de profe1).
+`safeAdvance`: el bonus no compta si una pedra rival toca la pedra (idea nostra). Constructor
+`MyPlayer(nom, depth, quiescence, wAvanç, segur)`; els valors per defecte no canvien (tot desactivat = v0.7.1).
+Referència: v0.7.1 (commit `9b1dbcf`) congelada a `challenges/jars/v071.jar`. Cara a cara de 50 partides (`prova-25`),
+200 ms/jugada, els 4 challenges **en paral·lel** (`scripts/fase8.sh`, 24/12), amb la suspensió bloquejada.
+Amb 50 partides l'error és de ±5–7 punts: és un filtre, no una conclusió.
+
+| Fitxer | Tipus | Variant | Resultat |
+|---|---|---|---|
+| `tests-v0.8.txt` | `mvn test` | totes les classes | 40/40 tests correctes (10 nous: `QuiescenceTest`, avanç a `HeuristicTest`, timeout amb quiescence) |
+| `compare-93-posicions-off.txt` | `compare.sh 9b1dbcf v0.7.1 v0.8-off 2 6` | v0.8 amb tot desactivat vs v0.7.1 | 93/93 mateix valor i jugada a prof. 2–6, nodes idèntics (53.345 a prof. 6) |
+| `fase8-q-vs-v071-20261224-225947` | challenge, `prova-25`, 50 partides | Q (quiescence) vs v0.7.1 | 22-19-9 · **53,0% ± 6,5** · Elo +21 · prof. 9,14 vs 9,18 · temps màx. 206 ms · 0 incidències |
+| `fase8-a-vs-v071-20261224-225938` | challenge, `prova-25`, 50 partides | A (avanç, pes 1) vs v0.7.1 | 40-7-3 · **83,0% ± 5,1** · Elo +275 · prof. 7,24 vs 8,16 · temps màx. 207 ms · 0 incidències · blanques 24/25, negres 17,5/25 |
+| `fase8-asegur-vs-v071-20261224-225932` | challenge, `prova-25`, 50 partides | A-segur (avanç, pes 1, segur) vs v0.7.1 | 28-20-2 · **58,0% ± 6,9** · Elo +56 · prof. 7,17 vs 7,85 · temps màx. 207 ms · 0 incidències |
+| `fase8-qasegur-vs-v071-20261224-225926` | challenge, `prova-25`, 50 partides | Q + A-segur vs v0.7.1 | 31-18-1 · **63,0% ± 6,8** · Elo +92 · prof. 6,91 vs 7,65 · temps màx. 206 ms · 0 incidències |
+
+**Segona ronda (confirmació):** 200 partides per variant (`prova-100`), contra la v0.7.1, 200 ms/jugada. Els
+challenges un darrere l'altre, cadascun amb `parallel=4` (`scripts/fase8-ronda2.sh`, 24/12). Fitxers a `ronda2/`.
+
+| Fitxer | Tipus | Variant | Resultat |
+|---|---|---|---|
+| `ronda2/fase8-a-vs-v071-200-20261224-232340` | challenge, `prova-100`, 200 partides | A (avanç, pes 1) vs v0.7.1 | 135-46-19 · **72,3% ± 3,0** · Elo +166 · prof. 7,50 vs 8,40 · temps màx. 211 ms · 0 incidències · blanques 79/100, negres 65,5/100 |
+| `ronda2/fase8-a2-vs-v071-200-20261224-233637` | challenge, `prova-100`, 200 partides | A2 (avanç, pes 2) vs v0.7.1 | 101-87-12 · **53,5% ± 3,4** · Elo +24 · prof. 7,12 vs 7,98 · temps màx. 210 ms · 0 incidències · blanques 61/100, negres 46/100 |
+| `ronda2/fase8-qa-vs-v071-200-20261224-234944` | challenge, `prova-100`, 200 partides | QA (quiescence + avanç, pes 1) vs v0.7.1 | 158-36-6 · **80,5% ± 2,7** · Elo +246 · prof. 6,92 vs 7,79 · temps màx. 210 ms · 0 incidències · blanques 90/100, negres 71/100 |
+
+**Tercera ronda (cara a cara QA contra A):** 200 partides (`prova-100`), tots dos amb avanç pes 1 i el mateix codi;
+només canvia la quiescence. `parallel=4`, sol a la màquina (`scripts/fase8-ronda3.sh`, 25/12). Fitxers a `ronda3/`.
+
+| Fitxer | Tipus | Variant | Resultat |
+|---|---|---|---|
+| `ronda3/fase8-qa-vs-a-200-20261225-013216` | challenge, `prova-100`, 200 partides | QA vs A | 82-65-53 · **54,3% ± 3,0** · Elo +30 · prof. 8,39 vs 8,50 · temps màx. 210 ms · 0 incidències · blanques 62/100, negres 46,5/100 · 53 taules (tauler buit) |
+
+**Benchmark contra profe1 (QA):** 200 partides per joc d'obertures, `parallel=1` com al benchmark oficial
+(`scripts/fase8-benchmark.sh`, 25/12). Fitxers a `benchmark/`.
+
+| Fitxer | Tipus | Variant | Resultat |
+|---|---|---|---|
+| `benchmark/fase8-qa-benchmark-profe1-20261225-022023` | challenge, `benchmark-A`, 200 partides | QA vs profe1 | 141-45-14 · **74,0% ± 3,0** · Elo +182 · prof. 7,38 vs 6,18 · temps màx. 206 ms · blanques 73,5/100, negres 74,5/100 |
+| `benchmark/fase8-qa-validacio-profe1-20261225-030616` | challenge, `benchmark-B`, 200 partides | QA vs profe1 | 146-42-12 · **76,0% ± 2,9** · Elo +200 · prof. 7,27 vs 6,07 · temps màx. 206 ms · blanques 83/100, negres 69/100 |

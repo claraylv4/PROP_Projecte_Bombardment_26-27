@@ -1,0 +1,9 @@
+mvn test (v0.8, sobre el commit 9b1dbcf amb els canvis de la fase 8 sense commit), 2026-12-24 23:00:34
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.903 s -- in edu.upc.epsevg.prop.bombardment.player.TimeoutTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.053 s -- in edu.upc.epsevg.prop.bombardment.player.ZobristTest
+trampa: amb quiescence f2-g3, sense e2-d3
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in edu.upc.epsevg.prop.bombardment.player.QuiescenceTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.044 s -- in edu.upc.epsevg.prop.bombardment.player.HeuristicTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in edu.upc.epsevg.prop.bombardment.player.TranspositionTableTest
+[INFO] Tests run: 40, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

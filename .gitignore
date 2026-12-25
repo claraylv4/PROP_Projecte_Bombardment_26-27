@@ -7,3 +7,4 @@ nbactions.xml
 nb-configuration.xml
 .idea/
 *.iml
+.claude/settings.local.json

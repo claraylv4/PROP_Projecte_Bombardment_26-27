@@ -4,7 +4,7 @@ import edu.upc.epsevg.prop.bombardment.GameStatus;
 import edu.upc.epsevg.prop.bombardment.PlayerType;
 
 /**
- * Heurística v1: suma ponderada de 4 termes, tots calculats com "el que tinc jo menys el que té el rival".
+ * Heurística: suma ponderada de 5 termes, tots calculats com "el que tinc jo menys el que té el rival".
  *
  * <ol>
  * <li><b>Material proporcional</b>: (meves - seves) / (meves + seves). Amb avantatge, un intercanvi 1x1
@@ -17,6 +17,11 @@ import edu.upc.epsevg.prop.bombardment.PlayerType;
  * sense endur-se'n una de pròpia, i un sol intrús les amenaça totes dues.</li>
  * <li><b>Cursa</b>: jugades que falten a la pedra més avançada de cada bàndol, comptant qui mou.
  * Pesa més com menys pedres queden (als finals mana la cursa).</li>
+ * <li><b>Avanç</b> (v0.8): files avançades des de la fila de sortida, sumades per a TOTES les pedres (no només la
+ * més avançada, que és el que fallava a la cursa), més un bonus a les dues files abans de la meta, allà una pedra val
+ * 100, una fila 10 i el bonus 60 i 120. Passat a la nostra escala (una pedra = 10): 1 per fila, bonus 6 i 12.
+ * Amb {@code safeAdvance} el bonus només compta si cap pedra rival toca la pedra: una pedra
+ * avançada que el rival pot fer esclatar no és una amenaça de debò.</li>
  * </ol>
  *
  * <p>Escala: amb el tauler ple, 1 pedra de diferència val {@code wMaterial} punts. El material i les
@@ -28,11 +33,15 @@ public class Heuristic {
     private static final int REF = 32;
     /** Límit del marge de cursa: més enllà, la cursa ja està decidida i no cal que el valor creixi. */
     private static final int RACE_CAP = 5;
+    /** Bonus d'avanç per fila dins de la zona final (les dues files abans de la meta): 6, després 12. */
+    private static final int ADVANCE_ZONE_BONUS = 6;
 
     private final int wMaterial;
     private final int wThreat;
     private final int wFragility;
     private final int wRace;
+    private final int wAdvance;
+    private final boolean safeAdvance;
 
     /**
      * Pesos per defecte (10, 0, 2, 0): material i fragilitat; amenaça i cursa desactivades.
@@ -44,15 +53,27 @@ public class Heuristic {
      * </ul>
      */
     public Heuristic() {
-        this(10, 0, 2, 0);
+        this(0, false);
     }
 
-    /** Pes 0 = terme desactivat (per a l'ablació). */
+    /** Pesos per defecte (10, 0, 2, 0) més el terme d'avanç (v0.8). {@code wAdvance} = 0: sense avanç. */
+    public Heuristic(int wAdvance, boolean safeAdvance) {
+        this(10, 0, 2, 0, wAdvance, safeAdvance);
+    }
+
+    /** Pes 0 = terme desactivat (per a l'ablació). Sense avanç. */
     public Heuristic(int wMaterial, int wThreat, int wFragility, int wRace) {
+        this(wMaterial, wThreat, wFragility, wRace, 0, false);
+    }
+
+    /** Tots els pesos. Pes 0 = terme desactivat. */
+    public Heuristic(int wMaterial, int wThreat, int wFragility, int wRace, int wAdvance, boolean safeAdvance) {
         this.wMaterial = wMaterial;
         this.wThreat = wThreat;
         this.wFragility = wFragility;
         this.wRace = wRace;
+        this.wAdvance = wAdvance;
+        this.safeAdvance = safeAdvance;
     }
 
     /** Valor de la posició des del punt de vista de {@code p}. Positiu = bo per a {@code p}. */
@@ -70,6 +91,7 @@ public class Heuristic {
         int pairsMine = 0, pairsTheirs = 0;
         int bestBalMine = 0, bestBalTheirs = 0;   // només balanços positius: un de negatiu no amenaça res
         int distMine = Integer.MAX_VALUE, distTheirs = Integer.MAX_VALUE;
+        int advMine = 0, advTheirs = 0;
         int goalMine = s.getGoalRow(p), goalTheirs = s.getGoalRow(p.opposite());
 
         for (int y = 0; y < n; y++) {
@@ -97,16 +119,20 @@ public class Heuristic {
                 own--;                                 // la pedra mateixa no és veïna seva
                 int pairs = own;
                 int bal = opp - own - 1;
+                int dist = Math.abs((isMine ? goalMine : goalTheirs) - y);
+                int adv = advance(n, dist, opp > 0);
                 if (isMine) {
                     mine++;
                     pairsMine += pairs;
                     bestBalMine = Math.max(bestBalMine, bal);
-                    distMine = Math.min(distMine, Math.abs(goalMine - y));
+                    distMine = Math.min(distMine, dist);
+                    advMine += adv;
                 } else {
                     theirs++;
                     pairsTheirs += pairs;
                     bestBalTheirs = Math.max(bestBalTheirs, bal);
-                    distTheirs = Math.min(distTheirs, Math.abs(goalTheirs - y));
+                    distTheirs = Math.min(distTheirs, dist);
+                    advTheirs += adv;
                 }
             }
         }
@@ -128,6 +154,23 @@ public class Heuristic {
         margin = Math.max(-2 * RACE_CAP, Math.min(2 * RACE_CAP, margin));
         int race = wRace * margin * (REF / 2) / total;
 
-        return material + threat + fragility + race;
+        // 5. Avanç (sense escalar pel nombre de pedres, com a profe1).
+        int advance = wAdvance * (advMine - advTheirs);
+
+        return material + threat + fragility + race + advance;
+    }
+
+    /**
+     * Valor d'avanç d'una pedra a {@code dist} files de la seva meta: les files que ja ha avançat
+     * (r = n - 1 - dist), més el bonus de la zona final si hi és. Taula 8x8 (r = 0..6): 0, 1, 2, 3, 4, 11, 18.
+     * Amb {@code safeAdvance}, una pedra que toca alguna pedra rival ({@code touched}) no rep el bonus.
+     */
+    private int advance(int n, int dist, boolean touched) {
+        int r = n - 1 - dist;
+        int v = r;
+        if (r >= n - 3 && !(safeAdvance && touched)) {
+            v += ADVANCE_ZONE_BONUS * (r - (n - 4));
+        }
+        return v;
     }
 }
