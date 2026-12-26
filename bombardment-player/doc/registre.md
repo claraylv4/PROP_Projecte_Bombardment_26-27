@@ -249,3 +249,77 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
   Temps màxim 214 ms, cap incidència.
 - **Fitxers:** `experiments/007_zobrist/v0.7.1/` i `experiments/007_zobrist/diagnosi-hung/`.
 - **Conclusió:** La puntuació contra profe1 puja del 70,5% al 73,5%, però la diferència és dins de l'error i no podem dir que jugui millor. El que demostra que el bug està arreglat és que hem passat de 9 HUNG en 500 partides a cap en 400, i que la memòria ja no s'omple.
+
+## 2026-12-25 · `v0.8 quiescence-avanç`
+- **Què s'ha fet:** Dues millores noves: la quiescence i un terme d'avanç a l'heurística. Es poden activar per separat amb el constructor `MyPlayer(nom, depth, quiescence, wAvanç, segur)`. Amb tot desactivat, el jugador és exactament la v0.7.1. El codi és al commit `7079e86`, i a partir d'aquesta versió `MyPlayer()` és la millor combinació, QA (quiescence + avanç amb pes 1).
+
+  **Quiescence.** Resol l'efecte horitzó. Quan la cerca arriba a profunditat 0, l'heurística avalua el tauler tal com està, i no veu que qui mou pot tenir una explosió pendent que ho canvia tot. Per exemple, si una pedra rival toca les dues úniques pedres que ens queden, a la jugada següent les pot fer esclatar totes dues i guanyar, però l'heurística avalua la posició com si no passés res. Ara, a les fulles (`depth == 0`), en lloc d'avaluar directament cridem `quiesceMax`/`quiesceMin`. Aquestes funcions continuen la cerca només amb les jugades tàctiques de qui mou a cada moment, alternant els dos bàndols:
+    i. si té una jugada que guanya ara mateix (un pas a la fila del fons, o una explosió que s'endú totes les pedres rivals), només mira aquesta;
+    ii. si no, les explosions amb balanç positiu, de més a menys balanç.
+
+  Els passos normals no es miren, i per això és barata: a la majoria de fulles no hi ha cap jugada tàctica i només s'avalua la posició.
+
+  Abans de provar cap jugada s'avalua la posició amb l'heurística (*stand pat*). Qui mou no està obligat a fer una jugada tàctica, sempre pot fer un pas tranquil, així que aquest valor és el mínim que té garantit (per a min, el màxim). Si ja arriba a beta, es talla sense mirar res. Sense stand pat, la quiescence obligaria a fer esclatar encara que esclatar fos dolent. El stand pat suposa que sempre hi ha un pas tranquil que no empitjora la posició, i això falla en un zugzwang: és una limitació coneguda.
+
+  Dins de la quiescence no hi ha límit de profunditat: continua fins que la posició queda tranquil·la. Acaba sempre, perquè cada explosió amb balanç positiu treu com a mínim 3 pedres del tauler i una jugada guanyadora acaba la partida. No fa servir la taula de transposició, cada fill compta com un node i comprova el timeout igual que la cerca normal.
+
+  **Terme d'avanç.** És el cinquè terme de l'heurística. Funciona com el material (les meves menys les del rival), però cada pedra pesa segons les files que ha avançat des de la de sortida, i molt més a les dues últimes files abans de la meta. En un 8x8, per a 0 a 6 files avançades, una pedra val 0, 1, 2, 3, 4, 10 i 18. Amb pes 1, una fila val 1 i una pedra de material en val 10 (amb el tauler ple). Per tant, avançar no compensa perdre pedres, excepte a les dues últimes files, on una pedra val gairebé com dues.
+
+  La diferència amb la cursa (v0.3 i v0.6), que empitjorava amb tots els pesos que vam provar, és que la cursa només mirava la pedra més avançada de cada bàndol i tenia en compte qui mou. L'avanç suma totes les pedres i no depèn del torn: premia que avanci tot l'exèrcit, no una pedra sola.
+
+  La idea de sumar l'avanç de totes les pedres, el bonus de les dues últimes files i l'escala surten de l'anàlisi descompilada pública de profe1 (ENLLAÇ), que el professor ens va permetre fer servir. Allà una pedra val 100, una fila 10 i el bonus 60 i 120. Nosaltres ho hem dividit per 10 per mantenir la nostra escala.
+
+  **Variant "segur"** (idea nostra): el bonus de les dues últimes files no compta si alguna pedra rival toca la pedra, perquè el rival la podria fer esclatar.
+
+- **Proves:**
+  - `mvn test`: 40 tests, 10 de nous (`QuiescenceTest`, l'avanç a `HeuristicTest` i el timeout amb quiescence).
+  - v0.8 amb tot desactivat contra la v0.7.1 a profunditat fixa (93 posicions aleatòries, profunditats 2 a 6), per comprovar que no hem trencat res.
+  - Per als cara a cara, la referència és la v0.7.1 congelada a `challenges/jars/v071.jar`.
+  - Ronda 1 (filtre): Q, A, A-segur i Q+A-segur contra la v0.7.1, 50 partides cadascuna (`prova-25`), els 4 challenges alhora.
+  - Ronda 2 (confirmació): A, A2 i QA contra la v0.7.1, 200 partides cadascuna (`prova-100`), una darrere l'altra amb `parallel=4`.
+  - Ronda 3: QA contra A, 200 partides (`prova-100`). Tots dos tenen l'avanç amb pes 1: només canvia la quiescence.
+  - Benchmark contra profe1: QA amb `benchmark-A` i `benchmark-B` (validació), 200 partides cadascun, amb `parallel=1` com al benchmark oficial.
+  - Tots els challenges a 200 ms per jugada.
+- **Resultat:**
+  - Tests 40/40, també amb `MyPlayer()` = QA.
+  - Amb tot desactivat: mateix valor, jugada i nodes que la v0.7.1 en 93/93 posicions (53.345 nodes a profunditat 6).
+
+  | Variant | Rival | Partides | V-D-T | Puntuació | Prof. (nostra vs rival) |
+  |---|---|---|---|---|---|
+  | Q | v0.7.1 | 50 | 22-19-9 | 53,0% ± 6,5 | 9,14 vs 9,18 |
+  | A | v0.7.1 | 50 | 40-7-3 | 83,0% ± 5,1 | 7,24 vs 8,16 |
+  | A-segur | v0.7.1 | 50 | 28-20-2 | 58,0% ± 6,9 | 7,17 vs 7,85 |
+  | Q + A-segur | v0.7.1 | 50 | 31-18-1 | 63,0% ± 6,8 | 6,91 vs 7,65 |
+  | A | v0.7.1 | 200 | 135-46-19 | 72,3% ± 3,0 | 7,50 vs 8,40 |
+  | A2 | v0.7.1 | 200 | 101-87-12 | 53,5% ± 3,4 | 7,12 vs 7,98 |
+  | **QA** | v0.7.1 | 200 | 158-36-6 | **80,5% ± 2,7** | 6,92 vs 7,79 |
+  | QA | A | 200 | 82-65-53 | 54,3% ± 3,0 | 8,39 vs 8,50 |
+  | QA (`benchmark-A`) | profe1 | 200 | 141-45-14 | **74,0% ± 3,0** | 7,38 vs 6,18 |
+  | QA (`benchmark-B`) | profe1 | 200 | 146-42-12 | **76,0% ± 2,9** | 7,27 vs 6,07 |
+
+  Q = quiescence; A = avanç amb pes 1; A2 = avanç amb pes 2; A-segur = avanç amb pes 1 i "segur"; QA = quiescence + avanç amb pes 1. Referència: v0.7.1 vs profe1 al `benchmark-A` = 66,5% ± 3,2. Temps màxim 206–211 ms, cap incidència en cap challenge.
+- **Fitxers:** `experiments/008_quiescence_avanc/`:
+  - `tests-v0.8.txt`, `tests-v0.8-final.txt`, `compare-93-posicions-off.txt`
+  - ronda 1: `fase8-q-vs-v071-20261224-225947`, `fase8-a-vs-v071-20261224-225938`, `fase8-asegur-vs-v071-20261224-225932` i `fase8-qasegur-vs-v071-20261224-225926` (`.html` i `.csv`)
+  - `ronda2/`: `fase8-a-vs-v071-200-20261224-232340`, `fase8-a2-vs-v071-200-20261224-233637` i `fase8-qa-vs-v071-200-20261224-234944` (`.html` i `.csv`)
+  - `ronda3/`: `fase8-qa-vs-a-200-20261225-013216` (`.html` i `.csv`)
+  - `benchmark/`: `fase8-qa-benchmark-profe1-20261225-022023` i `fase8-qa-validacio-profe1-20261225-030616` (`.html` i `.csv`)
+  - Configuració: `challenges/fase8-*.properties`, `scripts/fase8*.sh` i `challenges/jars/v071.jar`.
+- **Conclusió:**
+  L'avanç és la millora gran d'aquesta versió. A treu un 72,3% ± 3,0 contra la v0.7.1, unes 7 vegades l'error per sobre del 50%. La cursa empitjorava amb qualsevol pes i l'avanç funciona. Creiem que és perquè la cursa feia avançar una sola pedra, que el rival podia fer esclatar, mentre que l'avanç premia avançar amb totes. És una hipòtesi: no l'hem comprovat.
+
+  El pes importa molt. A2 (pes 2) treu un 53,5% ± 3,4, dins de l'error: es perd gairebé tota la millora. Amb pes 2, una pedra a la penúltima fila valdria 36, més de tres pedres de material, i pensem que el jugador sacrifica material per avançar.
+
+  La variant "segur" fa mal. Al filtre, A-segur treu un 58% contra el 83% d'A, i Q+A-segur un 63%. La descartem. Una possible explicació és que una pedra avançada que toca una rival continua sent perillosa, perquè per fer-la esclatar el rival també perd la seva pedra.
+
+  La quiescence sola no es distingeix del soroll: Q treu un 53,0% ± 6,5 al filtre. Amb l'avanç, QA contra A treu un 54,3% ± 3,0, 1,4 vegades l'error: apunta a millor però no és significatiu. Hi ha una segona mesura, indirecta: contra la v0.7.1, QA treu un 80,5% i A un 72,3%, una diferència de 8,2 punts, unes 2 vegades l'error combinat (±4,0). Cap de les dues mesures és concloent per si sola, però totes dues van en el mateix sentit i la quiescence no fa mal, així que la mantenim. Pensem que es nota més amb l'avanç perquè, si les pedres avancen més, hi ha més contacte entre els dos bàndols i més posicions tàctiques a les fulles, que és on actua la quiescence.
+
+  QA arriba menys avall que la v0.7.1 (6,92 contra 7,79) i tot i així en guanya el 80%. Com a la v0.6, avaluar millor val més que gairebé un nivell de profunditat. Part de la profunditat perduda és el temps que la quiescence gasta a les fulles. Però A, sense quiescence, també en perd (7,50 contra 8,40), i l'avanç gairebé no costa de calcular perquè es fa al mateix recorregut del tauler que la resta de termes. Això no ho sabem explicar. Una possibilitat és que, amb valors més variats, hi hagi menys empats i la poda talli menys.
+
+  Contra profe1, QA treu un 74,0% ± 3,0 al `benchmark-A`, i la v0.7.1 un 66,5% ± 3,2. Són 7,5 punts, unes 1,7 vegades l'error combinat: la millora és més petita que al cara a cara i no arriba a ser significativa. Al `benchmark-B` (validació, que no fem servir per ajustar) treu un 76,0% ± 2,9. No és pitjor que a l'A, així que no hi ha sobreajustament.
+
+  A QA contra A hi ha 53 taules de 200, totes amb el tauler buit: són dos jugadors gairebé iguals que s'intercanvien explosions fins que no en queda cap.
+
+  Aquestes proves tenen limitacions. La ronda 1 són només 50 partides (±5–7), amb els 4 challenges executant-se alhora i compartint la CPU, així que només serveix de filtre. La variant "segur" només s'ha provat en aquesta ronda. Del pes de l'avanç només hem provat 1 i 2, sense un escombrat fi.
+
+  El jugador per defecte passa a ser QA. Com a propers passos, provarem la resta de millores de la fase 8: PVS, aspiration windows, extensions i LMR.

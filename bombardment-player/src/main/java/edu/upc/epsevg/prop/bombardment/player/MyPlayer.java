@@ -59,13 +59,13 @@ public class MyPlayer implements IPlayer, IAuto {
     /** Quiescence a les fulles (v0.8): vegeu {@link #quiesceMax}. S'activa amb el constructor de 5 paràmetres. */
     private final boolean quiescence;
 
-    /** Jugador per a la competició: aprofundiment iteratiu limitat pel temps. */
+    /** Jugador per a la competició (v0.8): IDS + quiescence + avanç pes 1 (QA). */
     public MyPlayer() {
-        this("PROPlemes", 0);
+        this("PROPlemes", 0, true, 1, false);
     }
 
     public MyPlayer(String name) {
-        this(name, 0);
+       this(name, 0, true, 1, false);
     }
 
     /**
