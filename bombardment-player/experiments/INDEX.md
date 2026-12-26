@@ -145,3 +145,41 @@ només canvia la quiescence. `parallel=4`, sol a la màquina (`scripts/fase8-ron
 |---|---|---|---|
 | `benchmark/fase8-qa-benchmark-profe1-20261225-022023` | challenge, `benchmark-A`, 200 partides | QA vs profe1 | 141-45-14 · **74,0% ± 3,0** · Elo +182 · prof. 7,38 vs 6,18 · temps màx. 206 ms · blanques 73,5/100, negres 74,5/100 |
 | `benchmark/fase8-qa-validacio-profe1-20261225-030616` | challenge, `benchmark-B`, 200 partides | QA vs profe1 | 146-42-12 · **76,0% ± 2,9** · Elo +200 · prof. 7,27 vs 6,07 · temps màx. 206 ms · blanques 83/100, negres 69/100 |
+
+## 009_prototip_cerca · prototip (IA) de PVS, LMR, aspiration, extensions i quiescence amb amenaces
+
+**No és el codi lliurat:** prototip escrit per Claude fora de `src/`, sobre la v0.8 (commit `1087061`,
+`challenges/jars/v08.jar`), per triar quines millores implementem. Detall de les variants, del banc de proves i
+de tots els fitxers a `009_prototip_cerca/README.md`. Challenges a 200 ms/jugada, 0 incidències a tots.
+
+| Fitxer | Tipus | Variant | Resultat |
+|---|---|---|---|
+| `ronda1/f8b-plt-vs-v08-20261226-030715` | challenge, `prova-100`, 200 partides | PVS + LMR + quiescence amb amenaces vs v0.8 | 99-67-34 · **58,0% ± 3,2** · prof. 7,78 vs 7,27 |
+| `ronda1/f8b-pl-vs-v08-20261226-032044` | challenge, `prova-100`, 200 partides | PVS + LMR vs v0.8 | 87-90-23 · **49,3% ± 3,3** · prof. 7,30 vs 6,76 |
+| `ronda1/f8b-t-vs-v08-20261226-033402` | challenge, `prova-100`, 200 partides | quiescence amb amenaces vs v0.8 | 92-74-34 · **54,5% ± 3,2** · prof. 7,33 vs 7,37 |
+| `ronda1/f8b-ap-vs-v08-20261226-034707` | challenge, `prova-100`, 200 partides | aspiration + PVS vs v0.8 | 94-79-27 · **53,8% ± 3,3** · prof. 7,34 vs 7,29 |
+| `ronda1/f8b-e-vs-v08-20261226-040031` | challenge, `prova-100`, 200 partides | extensions vs v0.8 | 81-82-37 · **49,8% ± 3,2** · prof. 7,32 vs 7,73 |
+| `ronda2/f8b-plt-vs-v08-p25-20261226-041452` | challenge, `prova-25`, 50 partides | PLT vs v0.8 | 25-17-8 · **58,0% ± 6,4** |
+| `ronda2/f8b-t-vs-v08-p25-20261226-041449` | challenge, `prova-25`, 50 partides | T vs v0.8 | 20-22-8 · **48,0% ± 6,5** |
+| `ronda2/f8b-plt-vs-t-parcial-85.log` | challenge aturat, `prova-100`, 85 partides | PLT vs T | 38-31-16 · 54,1% ± 5,4 |
+| `benchmark/f8b-plt-benchmark-profe1-20261226-042857` | challenge, `benchmark-A`, 200 partides, `parallel=4` | PLT vs profe1 | 156-33-11 · **80,8% ± 2,7** · prof. 7,16 vs 5,70 |
+| `benchmark/f8b-plt-validacio-profe1-20261226-044028` | challenge, `benchmark-B`, 200 partides, `parallel=4` | PLT vs profe1 | 145-38-17 · **76,8% ± 2,8** · prof. 7,34 vs 5,88 |
+
+## 010_v09_pvs_lmr
+
+v0.9 (branca `v0.9-pvs-lmr`, codi escrit per Claude a partir del prototip 009), jar `challenges/jars/v09.jar`.
+Detall a `010_v09_pvs_lmr/README.md`. 200 ms/jugada, 0 incidències a tots, temps màx. ≤ 215 ms.
+
+| Fitxer | Tipus | Variant | Resultat |
+|---|---|---|---|
+| `benchmark/v09-plt-benchmark-profe1-20261226-063003` | challenge, `benchmark-A`, 200 partides, `parallel=1` | PLT vs profe1 | 152-34-14 · **79,5% ± 2,7** · prof. 7,76 vs 5,93 |
+| `benchmark/v09-plt-validacio-profe1-20261226-071434` | challenge, `benchmark-B`, 200 partides, `parallel=1` | PLT vs profe1 | 154-32-14 · **80,5% ± 2,6** · prof. 7,67 vs 6,00 |
+| `ablacio/v09-plt-vs-v08-20261226-050444` | challenge, `prova-100`, 200 partides | PLT vs v0.8 | 93-65-42 · **57,0% ± 3,1** |
+| `ablacio/v09-pl-vs-v08-20261226-054511` | challenge, `prova-100`, 200 partides | PL vs v0.8 | 85-69-46 · **54,0% ± 3,1** |
+| `ablacio/v09-pt-vs-v08-20261226-053140` | challenge, `prova-100`, 200 partides | PT vs v0.8 | 85-73-42 · **53,0% ± 3,1** |
+| `ablacio/v09-lt-vs-v08-20261226-051814` | challenge, `prova-100`, 200 partides | LT vs v0.8 | 91-81-28 · **52,5% ± 3,3** |
+| `lmr/v09-lmr-from2-vs-plt-20261226-072820` | challenge, `prova-100`, 200 partides | LMR des de la 3a vs PLT | 73-84-43 · **47,3% ± 3,1** |
+| `lmr/v09-lmr-from5-vs-plt-20261226-074207` | challenge, `prova-100`, 200 partides | LMR des de la 6a vs PLT | 79-83-38 · **49,0% ± 3,2** |
+| `lmr/v09-lmr-min4-vs-plt-20261226-075535` | challenge, `prova-100`, 200 partides | LMR prof. ≥ 4 vs PLT | 90-84-26 · **51,5% ± 3,3** |
+| `ordenacio/v09-pltk-vs-plt-20261226-080923` | challenge, `prova-100`, 200 partides | PLT + killers vs PLT | 72-93-35 · **44,8% ± 3,2** |
+| `ordenacio/v09-plth-vs-plt-20261226-082254` | challenge, `prova-100`, 200 partides | PLT + history vs PLT | 56-110-34 · **36,5% ± 3,1** |

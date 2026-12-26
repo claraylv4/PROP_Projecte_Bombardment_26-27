@@ -44,8 +44,6 @@ public class MyPlayer implements IPlayer, IAuto {
     /** Avaluació de les fulles (els pesos viuen a dins). */
     private final Heuristic heuristic;
 
-    private int rootDepth; 
-
     /** Mida de la taula de transposició: 2^20 entrades (~19 MB). */
     private static final int TT_SIZE = 1 << 20;
     /** Taula de transposició. Cada jugador té la seva i es conserva entre jugades. */
@@ -59,13 +57,24 @@ public class MyPlayer implements IPlayer, IAuto {
     /** Quiescence a les fulles (v0.8): vegeu {@link #quiesceMax}. S'activa amb el constructor de 5 paràmetres. */
     private final boolean quiescence;
 
-    /** Jugador per a la competició (v0.8): IDS + quiescence + avanç pes 1 (QA). */
+    /** PVS (v0.9): a partir del segon fill, finestra nul·la; si la prova falla, es torna a cercar. */
+    private final boolean pvs;
+    /** LMR (v0.9): passos tranquils del final de la llista, un nivell menys (vegeu {@link #canReduce}). */
+    private final boolean lmr;
+    /** Quiescence amb amenaces (v0.9): sense stand pat si el rival guanya a la jugada següent. */
+    private final boolean qThreat;
+    /** LMR: es redueix a partir d'aquesta posició de la llista ordenada (0 = la primera jugada). */
+    private static final int LMR_FROM = 3;
+    /** LMR: només als nodes amb aquesta profunditat restant o més (perquè la cerca reduïda no quedi a 0). */
+    private static final int LMR_MIN_DEPTH = 3;
+
+    /** Jugador per a la competició (v0.9): QA + PVS + LMR + quiescence amb amenaces, sense killers ni history. */
     public MyPlayer() {
-        this("PROPlemes", 0, true, 1, false);
+        this("PROPlemes");
     }
 
     public MyPlayer(String name) {
-       this(name, 0, true, 1, false);
+        this(name, 0, true, true, true, false, false);
     }
 
     /**
@@ -97,15 +106,33 @@ public class MyPlayer implements IPlayer, IAuto {
      * Exemple: {@code MyPlayer(Q,0,true,0,false)} = només quiescence; {@code MyPlayer(A,0,false,1,true)} = avanç segur.
      */
     public MyPlayer(String name, int depth, boolean quiescence, int wAdvance, boolean safeAdvance) {
-        this(name, depth, new Heuristic(wAdvance, safeAdvance), false, false, quiescence);
+        this(name, depth, new Heuristic(wAdvance, safeAdvance), false, false, quiescence, false, false, false);
+    }
+
+    /**
+     * Per als challenges de la v0.9: QA (quiescence + avanç pes 1) més PVS, LMR, quiescence amb amenaces,
+     * killers i history, cadascun activable per separat.
+     * Exemple: {@code MyPlayer(PLT,0,true,true,true,false,false)}; tot a false = v0.8 (QA).
+     */
+    public MyPlayer(String name, int depth, boolean pvs, boolean lmr, boolean qThreat, boolean useKillers,
+            boolean useHistory) {
+        this(name, depth, new Heuristic(1, false), useKillers, useHistory, true, pvs, lmr, qThreat);
     }
 
     private MyPlayer(String name, int depth, Heuristic heuristic, boolean useKillers, boolean useHistory,
             boolean quiescence) {
+        this(name, depth, heuristic, useKillers, useHistory, quiescence, false, false, false);
+    }
+
+    private MyPlayer(String name, int depth, Heuristic heuristic, boolean useKillers, boolean useHistory,
+            boolean quiescence, boolean pvs, boolean lmr, boolean qThreat) {
         this.name = name;
         this.fixedDepth = depth;
         this.heuristic = heuristic;
         this.quiescence = quiescence;
+        this.pvs = pvs;
+        this.lmr = lmr;
+        this.qThreat = qThreat;
         this.orderer = new MoveOrderer(useKillers, useHistory);
         this.tt = new TranspositionTable(TT_SIZE);
     }
@@ -134,7 +161,6 @@ public class MyPlayer implements IPlayer, IAuto {
         int maxDepth = fixedDepth > 0 ? fixedDepth : MAX_DEPTH;
 
         for (int depth = 1; depth <= maxDepth; depth++) {
-            rootDepth = depth; 
             Move candidate = searchRoot(root, depth, bestMove);
             if (timeoutReached) {
                 break;                         // iteració a mitges: el seu "millor" no és fiable, es descarta
@@ -161,10 +187,21 @@ public class MyPlayer implements IPlayer, IAuto {
         int bestVal = -INF;
         int alfa = -INF;
         // A l'arrel no consultem la taula: ja ordenem amb prevBest.
+        boolean first = true;
         for (Move m : moves) {
             ZobristStatus fill = new ZobristStatus(s);
             fill.movePiece(m);
-            int val = min(fill, depth - 1, alfa, INF);
+            int val;
+            if (!pvs || first) {
+                val = min(fill, depth - 1, alfa, INF, 1);
+            } else {
+                // PVS: "aquesta jugada supera alfa?" amb finestra nul·la; si sí, es busca el valor exacte.
+                val = min(fill, depth - 1, alfa, alfa + 1, 1);
+                if (!timeoutReached && val > alfa) {
+                    val = min(fill, depth - 1, alfa, INF, 1);
+                }
+            }
+            first = false;
             if (timeoutReached) {
                 break;                         // val no té sentit; move() descartarà la iteració
             }
@@ -176,6 +213,11 @@ public class MyPlayer implements IPlayer, IAuto {
         }
         lastRootValue = bestVal;
         return best;
+    }
+
+    /** Valor a l'arrel de l'última iteració (per als tests). */
+    int getLastRootValue() {
+        return lastRootValue;
     }
 
     @Override
@@ -205,7 +247,7 @@ public class MyPlayer implements IPlayer, IAuto {
         }
     }
 
-    private int max(ZobristStatus s, int depth, int alfa, int beta) {
+    private int max(ZobristStatus s, int depth, int alfa, int beta, int ply) {
         if (timeoutReached) {
             return 0;                          // s'ha acabat el temps: valor sense sentit, la iteració es descartarà
         }
@@ -242,12 +284,30 @@ public class MyPlayer implements IPlayer, IAuto {
             }
         }
         List<Move> moves = s.getMoves(); 
-        int ply = rootDepth - depth; 
         orderer.order(moves, s, ply, ttMove); 
+        int idx = 0;                           // posició de la jugada a la llista ordenada (per a PVS i LMR)
         for (Move m : moves) {
             ZobristStatus fill = new ZobristStatus(s);
             fill.movePiece(m);
-            int val = min(fill, depth - 1, alfa, beta);
+            int val = 0;
+            boolean done = false;
+            if (lmr && idx >= LMR_FROM && depth >= LMR_MIN_DEPTH && canReduce(m, s)) {
+                // LMR: cerca reduïda (un nivell menys) amb finestra nul·la. Si no supera alfa, ens la quedem.
+                val = min(fill, depth - 2, alfa, alfa + 1, ply + 1);
+                done = val <= alfa;
+            }
+            if (!done) {
+                if (!pvs || idx == 0) {
+                    val = min(fill, depth - 1, alfa, beta, ply + 1);
+                } else {
+                    // PVS: finestra nul·la; només si supera alfa (i no talla) es torna a cercar amb la sencera.
+                    val = min(fill, depth - 1, alfa, alfa + 1, ply + 1);
+                    if (!timeoutReached && val > alfa && val < beta) {
+                        val = min(fill, depth - 1, alfa, beta, ply + 1);
+                    }
+                }
+            }
+            idx++;
             if (timeoutReached) {
                 return 0;                      // abans del store: no es guarda res fals
             }
@@ -268,7 +328,7 @@ public class MyPlayer implements IPlayer, IAuto {
         return bestVal;
     }
     
-    private int min(ZobristStatus s, int depth, int alfa, int beta) {
+    private int min(ZobristStatus s, int depth, int alfa, int beta, int ply) {
         if (timeoutReached) {
             return 0;                          // s'ha acabat el temps: valor sense sentit, la iteració es descartarà
         }
@@ -305,12 +365,29 @@ public class MyPlayer implements IPlayer, IAuto {
             }
         }
         List<Move> moves = s.getMoves(); 
-        int ply = rootDepth - depth; 
         orderer.order(moves, s, ply, ttMove); 
+        int idx = 0;                           // posició de la jugada a la llista ordenada (per a PVS i LMR)
         for (Move m : moves) {
             ZobristStatus fill = new ZobristStatus(s);
             fill.movePiece(m);
-            int val = max(fill, depth - 1, alfa, beta);
+            int val = 0;
+            boolean done = false;
+            if (lmr && idx >= LMR_FROM && depth >= LMR_MIN_DEPTH && canReduce(m, s)) {
+                // LMR (simètric a max): si la cerca reduïda no baixa de beta, ens la quedem.
+                val = max(fill, depth - 2, beta - 1, beta, ply + 1);
+                done = val >= beta;
+            }
+            if (!done) {
+                if (!pvs || idx == 0) {
+                    val = max(fill, depth - 1, alfa, beta, ply + 1);
+                } else {
+                    val = max(fill, depth - 1, beta - 1, beta, ply + 1);
+                    if (!timeoutReached && val < beta && val > alfa) {
+                        val = max(fill, depth - 1, alfa, beta, ply + 1);
+                    }
+                }
+            }
+            idx++;
             if (timeoutReached) {
                 return 0;                      // abans del store: no es guarda res fals
             }
@@ -355,13 +432,28 @@ public class MyPlayer implements IPlayer, IAuto {
         if (s.isGameOver()) {
             return valorTerminal(s, -qply);    // més enllà de la fulla: com més lluny, menys val la victòria
         }
-        int standPat = evaluate(s, jo);
-        if (standPat >= beta) {
-            return standPat;                   // ja és prou bo sense fer res tàctic: poda beta
+        List<Move> moves;
+        int bestVal;
+        if (qThreat && opponentThreatens(s)) {
+            // El rival guanya a la jugada següent si no hi fem res: no es pot fer stand pat.
+            moves = tacticalMoves(s);
+            if (!isImmediateWin(moves, s)) {
+                moves = defences(s);
+                if (moves.isEmpty()) {
+                    return lossForMover(s, qply);
+                }
+            }
+            bestVal = -INF;
+        } else {
+            int standPat = evaluate(s, jo);
+            if (standPat >= beta) {
+                return standPat;               // ja és prou bo sense fer res tàctic: poda beta
+            }
+            bestVal = standPat;
+            alfa = Math.max(alfa, standPat);
+            moves = tacticalMoves(s);          // després del stand pat: si ja talla, ens l'estalviem
         }
-        int bestVal = standPat;
-        alfa = Math.max(alfa, standPat);
-        for (Move m : tacticalMoves(s)) {
+        for (Move m : moves) {
             ++nodes;                           // cada fill de la quiescence és un node nou
             GameStatus fill = new GameStatus(s);   // sense hash: aquí no es fa servir la taula
             fill.movePiece(m);
@@ -386,13 +478,27 @@ public class MyPlayer implements IPlayer, IAuto {
         if (s.isGameOver()) {
             return valorTerminal(s, -qply);
         }
-        int standPat = evaluate(s, jo);
-        if (standPat <= alfa) {
-            return standPat;                   // poda alfa
+        List<Move> moves;
+        int bestVal;
+        if (qThreat && opponentThreatens(s)) {
+            moves = tacticalMoves(s);
+            if (!isImmediateWin(moves, s)) {
+                moves = defences(s);
+                if (moves.isEmpty()) {
+                    return lossForMover(s, qply);
+                }
+            }
+            bestVal = INF;
+        } else {
+            int standPat = evaluate(s, jo);
+            if (standPat <= alfa) {
+                return standPat;               // poda alfa
+            }
+            bestVal = standPat;
+            beta = Math.min(beta, standPat);
+            moves = tacticalMoves(s);
         }
-        int bestVal = standPat;
-        beta = Math.min(beta, standPat);
-        for (Move m : tacticalMoves(s)) {
+        for (Move m : moves) {
             ++nodes;
             GameStatus fill = new GameStatus(s);
             fill.movePiece(m);
@@ -407,6 +513,91 @@ public class MyPlayer implements IPlayer, IAuto {
             }
         }
         return bestVal;
+    }
+
+    /**
+     * LMR: només es redueixen els passos tranquils, els que després de moure queden a més de 2 files de la meta.
+     * Les explosions i els passos que s'acosten a la meta (amenaces) es miren sempre a la profunditat normal.
+     */
+    private static boolean canReduce(Move m, GameStatus s) {
+        if (m.isExplosion()) {
+            return false;
+        }
+        return Math.abs(s.getGoalRow(s.getCurrentPlayer()) - m.getToY()) > 2;
+    }
+
+    /** Cert si el rival (qui no mou) té una pedra a la fila d'abans de la seva meta amb una casella lliure al davant. */
+    static boolean opponentThreatens(GameStatus s) {
+        PlayerType opp = s.getCurrentPlayer().opposite();
+        int goal = s.getGoalRow(opp);
+        int from = goal - opp.forward();
+        int n = s.getSize();
+        int c = opp.getColor();
+        for (int x = 0; x < n; x++) {
+            if (s.getPos(x, from) != c) {
+                continue;
+            }
+            for (int tx = Math.max(0, x - 1); tx <= Math.min(n - 1, x + 1); tx++) {
+                if (s.getPos(tx, goal) == 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Defenses contra l'amenaça: explosions de pedres pròpies que toquen alguna pedra rival amenaçadora
+     * (encara que tinguin balanç negatiu). Bloquejar no es pot: la meta del rival és la fila de sortida pròpia
+     * i les pedres només avancen.
+     */
+    static List<Move> defences(GameStatus s) {
+        PlayerType me = s.getCurrentPlayer();
+        PlayerType opp = me.opposite();
+        int goal = s.getGoalRow(opp);
+        int from = goal - opp.forward();
+        int n = s.getSize();
+        int mine = me.getColor();
+        boolean[] seen = new boolean[n * n];
+        List<Move> out = new ArrayList<>();
+        for (int x = 0; x < n; x++) {
+            if (s.getPos(x, from) != opp.getColor()) {
+                continue;
+            }
+            for (int yy = Math.max(0, from - 1); yy <= Math.min(n - 1, from + 1); yy++) {
+                for (int xx = Math.max(0, x - 1); xx <= Math.min(n - 1, x + 1); xx++) {
+                    if (s.getPos(xx, yy) == mine && !seen[yy * n + xx]) {
+                        seen[yy * n + xx] = true;
+                        out.add(Move.explosion(xx, yy));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Cert si la llista de tacticalMoves és una sola jugada que guanya ara mateix. */
+    private static boolean isImmediateWin(List<Move> tactical, GameStatus s) {
+        if (tactical.size() != 1) {
+            return false;
+        }
+        Move m = tactical.get(0);
+        if (!m.isExplosion()) {
+            return true;                       // tacticalMoves només retorna un pas si arriba a la meta
+        }
+        GameStatus c = new GameStatus(s);      // una sola explosió: pot ser la guanyadora o l'única amb balanç > 0
+        c.movePiece(m);
+        return c.isGameOver() && c.getWinner() == s.getCurrentPlayer();
+    }
+
+    /**
+     * Valor des de jo d'una posició on qui mou perd a la jugada següent, a qply + 1 de la fulla
+     * (mateixa convenció que valorTerminal(s, -qply)). No es pot fer servir valorTerminal: la partida
+     * encara no s'ha acabat i getWinner() és null.
+     */
+    private int lossForMover(GameStatus s, int qply) {
+        int d = -qply - 1;
+        return s.getCurrentPlayer() == jo ? -WIN - d : WIN + d;
     }
 
     /**
