@@ -63,18 +63,25 @@ public class MyPlayer implements IPlayer, IAuto {
     private final boolean lmr;
     /** Quiescence amb amenaces (v0.9): sense stand pat si el rival guanya a la jugada següent. */
     private final boolean qThreat;
+    /** Null move (v1.0): si passant el torn el rival tot i així no arriba a la cota, es talla (vegeu {@link #max}). */
+    private final boolean nullMove;
+    /** Null move: la cerca després de passar el torn es fa amb NM_R nivells menys (R = 3 era pitjor, experiment 011). */
+    private static final int NM_R = 2;
     /** LMR: es redueix a partir d'aquesta posició de la llista ordenada (0 = la primera jugada). */
     private static final int LMR_FROM = 3;
     /** LMR: només als nodes amb aquesta profunditat restant o més (perquè la cerca reduïda no quedi a 0). */
     private static final int LMR_MIN_DEPTH = 3;
 
-    /** Jugador per a la competició (v0.9): QA + PVS + LMR + quiescence amb amenaces, sense killers ni history. */
+    /**
+     * Jugador per a la competició (v1.0): v0.9 (quiescence + PVS + LMR + amenaces) més null move, amb l'heurística
+     * material 14, fragilitat 0 i avanç 1. Sense killers ni history.
+     */
     public MyPlayer() {
         this("PROPlemes");
     }
 
     public MyPlayer(String name) {
-        this(name, 0, true, true, true, false, false);
+        this(name, 0, true, true, true, true, 14, 0);
     }
 
     /**
@@ -106,7 +113,7 @@ public class MyPlayer implements IPlayer, IAuto {
      * Exemple: {@code MyPlayer(Q,0,true,0,false)} = només quiescence; {@code MyPlayer(A,0,false,1,true)} = avanç segur.
      */
     public MyPlayer(String name, int depth, boolean quiescence, int wAdvance, boolean safeAdvance) {
-        this(name, depth, new Heuristic(wAdvance, safeAdvance), false, false, quiescence, false, false, false);
+        this(name, depth, new Heuristic(wAdvance, safeAdvance), false, false, quiescence, false, false, false, false);
     }
 
     /**
@@ -116,16 +123,28 @@ public class MyPlayer implements IPlayer, IAuto {
      */
     public MyPlayer(String name, int depth, boolean pvs, boolean lmr, boolean qThreat, boolean useKillers,
             boolean useHistory) {
-        this(name, depth, new Heuristic(1, false), useKillers, useHistory, true, pvs, lmr, qThreat);
+        this(name, depth, new Heuristic(1, false), useKillers, useHistory, true, pvs, lmr, qThreat, false);
+    }
+
+    /**
+     * Per als challenges de la v1.0: PVS, LMR, quiescence amb amenaces i null move, i els pesos de material i
+     * fragilitat (avanç 1, amenaça i cursa 0, sense killers ni history).
+     * Exemple: {@code MyPlayer(C,0,true,true,true,true,14,0)} = el jugador per defecte;
+     * {@code MyPlayer(v09,0,true,true,true,false,10,2)} = la v0.9.
+     */
+    public MyPlayer(String name, int depth, boolean pvs, boolean lmr, boolean qThreat, boolean nullMove,
+            int wMaterial, int wFragility) {
+        this(name, depth, new Heuristic(wMaterial, 0, wFragility, 0, 1, false), false, false, true, pvs, lmr, qThreat,
+                nullMove);
     }
 
     private MyPlayer(String name, int depth, Heuristic heuristic, boolean useKillers, boolean useHistory,
             boolean quiescence) {
-        this(name, depth, heuristic, useKillers, useHistory, quiescence, false, false, false);
+        this(name, depth, heuristic, useKillers, useHistory, quiescence, false, false, false, false);
     }
 
     private MyPlayer(String name, int depth, Heuristic heuristic, boolean useKillers, boolean useHistory,
-            boolean quiescence, boolean pvs, boolean lmr, boolean qThreat) {
+            boolean quiescence, boolean pvs, boolean lmr, boolean qThreat, boolean nullMove) {
         this.name = name;
         this.fixedDepth = depth;
         this.heuristic = heuristic;
@@ -133,6 +152,7 @@ public class MyPlayer implements IPlayer, IAuto {
         this.pvs = pvs;
         this.lmr = lmr;
         this.qThreat = qThreat;
+        this.nullMove = nullMove;
         this.orderer = new MoveOrderer(useKillers, useHistory);
         this.tt = new TranspositionTable(TT_SIZE);
     }
@@ -283,6 +303,20 @@ public class MyPlayer implements IPlayer, IAuto {
                 }
             }
         }
+        // Null move: si ja estem per sobre de beta i, fins i tot passant el torn, el rival no ens hi fa baixar
+        // (cerca reduïda amb finestra nul·la), la posició és prou bona per tallar sense mirar cap jugada.
+        // No es fa: dues vegades seguides (getLastMove() == null després d'un null move), amb 3 pedres o menys
+        // (els finals, on moure pot ser dolent), si el rival guanya a la jugada següent, ni amb valors de victòria.
+        if (nullMove && depth >= NM_R + 1 && beta < WIN - MAX_DEPTH && s.getLastMove() != null
+                && s.getStoneCount(jo) > 3 && !opponentThreatens(s) && evaluate(s, jo) >= beta) {
+            int v = min(s.nullMove(), depth - 1 - NM_R, beta - 1, beta, ply + 1);
+            if (timeoutReached) {
+                return 0;
+            }
+            if (v >= beta) {
+                return beta;
+            }
+        }
         List<Move> moves = s.getMoves(); 
         orderer.order(moves, s, ply, ttMove); 
         int idx = 0;                           // posició de la jugada a la llista ordenada (per a PVS i LMR)
@@ -364,6 +398,17 @@ public class MyPlayer implements IPlayer, IAuto {
                 }
             }
         }
+        // Null move (simètric a max): el rival passa el torn i, tot i així, no puja per sobre d'alfa.
+        if (nullMove && depth >= NM_R + 1 && alfa > -WIN + MAX_DEPTH && s.getLastMove() != null
+                && s.getStoneCount(jo.opposite()) > 3 && !opponentThreatens(s) && evaluate(s, jo) <= alfa) {
+            int v = max(s.nullMove(), depth - 1 - NM_R, alfa, alfa + 1, ply + 1);
+            if (timeoutReached) {
+                return 0;
+            }
+            if (v <= alfa) {
+                return alfa;
+            }
+        }
         List<Move> moves = s.getMoves(); 
         orderer.order(moves, s, ply, ttMove); 
         int idx = 0;                           // posició de la jugada a la llista ordenada (per a PVS i LMR)
@@ -425,7 +470,7 @@ public class MyPlayer implements IPlayer, IAuto {
      *
      * @param qply jugades fetes dins de la quiescence (0 = la fulla de la cerca normal, que ja s'ha comptat)
      */
-    private int quiesceMax(GameStatus s, int alfa, int beta, int qply) {
+    private int quiesceMax(ZobristStatus s, int alfa, int beta, int qply) {
         if (timeoutReached) {
             return 0;                          // la iteració es descartarà
         }
@@ -455,7 +500,7 @@ public class MyPlayer implements IPlayer, IAuto {
         }
         for (Move m : moves) {
             ++nodes;                           // cada fill de la quiescence és un node nou
-            GameStatus fill = new GameStatus(s);   // sense hash: aquí no es fa servir la taula
+            ZobristStatus fill = new ZobristStatus(s);   // el hash no es fa servir aquí, però sí el movePiece ràpid
             fill.movePiece(m);
             int val = quiesceMin(fill, alfa, beta, qply + 1);
             if (timeoutReached) {
@@ -471,7 +516,7 @@ public class MyPlayer implements IPlayer, IAuto {
     }
 
     /** El mateix que {@link #quiesceMax} per al jugador que minimitza: l'heurística és una cota superior. */
-    private int quiesceMin(GameStatus s, int alfa, int beta, int qply) {
+    private int quiesceMin(ZobristStatus s, int alfa, int beta, int qply) {
         if (timeoutReached) {
             return 0;
         }
@@ -500,7 +545,7 @@ public class MyPlayer implements IPlayer, IAuto {
         }
         for (Move m : moves) {
             ++nodes;
-            GameStatus fill = new GameStatus(s);
+            ZobristStatus fill = new ZobristStatus(s);
             fill.movePiece(m);
             int val = quiesceMax(fill, alfa, beta, qply + 1);
             if (timeoutReached) {
@@ -627,6 +672,50 @@ public class MyPlayer implements IPlayer, IAuto {
         }
         int myStones = s.getStoneCount(me);
         int theirStones = s.getStoneCount(me.opposite());
+        if (n == 8 && s instanceof ZobristStatus) {
+            // v1.0: el mateix recorregut amb bitboards (mateix ordre: y, després x), per a 8x8.
+            ZobristStatus z = (ZobristStatus) s;
+            long mineBB = mine == 1 ? z.bb1 : z.bb2;
+            long theirBB = mine == 1 ? z.bb2 : z.bb1;
+            int k = 0;
+            int[] bal = null, sqs = null;
+            for (long b = mineBB; b != 0; b &= b - 1) {
+                int sq = Long.numberOfTrailingZeros(b);
+                long nb = Heuristic.neighbours(sq);
+                int own = Long.bitCount(nb & mineBB) + 1;
+                int opp = Long.bitCount(nb & theirBB);
+                if (opp == theirStones && own < myStones) {
+                    return List.of(Move.explosion(sq & 7, sq >>> 3));
+                }
+                if (opp > own) {
+                    if (bal == null) {
+                        bal = new int[16];
+                        sqs = new int[16];
+                    } else if (k == bal.length) {
+                        bal = java.util.Arrays.copyOf(bal, 2 * k);
+                        sqs = java.util.Arrays.copyOf(sqs, 2 * k);
+                    }
+                    // inserció estable, de més a menys balanç
+                    int v = opp - own, j = k - 1;
+                    while (j >= 0 && bal[j] < v) {
+                        bal[j + 1] = bal[j];
+                        sqs[j + 1] = sqs[j];
+                        j--;
+                    }
+                    bal[j + 1] = v;
+                    sqs[j + 1] = sq;
+                    k++;
+                }
+            }
+            if (k == 0) {
+                return List.of();
+            }
+            List<Move> moves = new ArrayList<>(k);
+            for (int i = 0; i < k; i++) {
+                moves.add(Move.explosion(sqs[i] & 7, sqs[i] >>> 3));
+            }
+            return moves;
+        }
         List<int[]> cand = new ArrayList<>();  // {balanç, x, y}
         for (int y = 0; y < n; y++) {
             for (int x = 0; x < n; x++) {

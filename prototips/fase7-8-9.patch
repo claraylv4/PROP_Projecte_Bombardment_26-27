@@ -1,0 +1,620 @@
+diff --color -ruN base/src/edu/upc/epsevg/prop/bombardment/player/Heuristic.java proto/src/edu/upc/epsevg/prop/bombardment/player/Heuristic.java
+--- base/src/edu/upc/epsevg/prop/bombardment/player/Heuristic.java	2026-12-26 13:00:18.472459153 +0100
++++ proto/src/edu/upc/epsevg/prop/bombardment/player/Heuristic.java	2026-12-26 13:07:30.838657707 +0100
+@@ -36,12 +36,39 @@
+     /** Bonus d'avanç per fila dins de la zona final (les dues files abans de la meta): 6, després 12. */
+     private static final int ADVANCE_ZONE_BONUS = 6;
+ 
++    /** PROTOTIP: veïns (sense la casella mateixa) de cada casella del 8x8. */
++    private static final long[] NEIGH = new long[64];
++
++    static {
++        for (int y = 0; y < 8; y++) {
++            for (int x = 0; x < 8; x++) {
++                long m = 0;
++                for (int yy = Math.max(0, y - 1); yy <= Math.min(7, y + 1); yy++) {
++                    for (int xx = Math.max(0, x - 1); xx <= Math.min(7, x + 1); xx++) {
++                        if (xx != x || yy != y) {
++                            m |= 1L << (yy * 8 + xx);
++                        }
++                    }
++                }
++                NEIGH[y * 8 + x] = m;
++            }
++        }
++    }
++
++    /** PROTOTIP: veïns de la casella sq (8x8). */
++    static long neighbours(int sq) {
++        return NEIGH[sq];
++    }
++
+     private final int wMaterial;
+     private final int wThreat;
+     private final int wFragility;
+     private final int wRace;
+     private final int wAdvance;
+     private final boolean safeAdvance;
++    /** PROTOTIP (fase 9): bonus de la zona final (per defecte 6) i avanç escalat pel nombre de pedres. */
++    int zoneBonus = ADVANCE_ZONE_BONUS;
++    boolean advScaled = false;
+ 
+     /**
+      * Pesos per defecte (10, 0, 2, 0): material i fragilitat; amenaça i cursa desactivades.
+@@ -94,21 +121,62 @@
+         int advMine = 0, advTheirs = 0;
+         int goalMine = s.getGoalRow(p), goalTheirs = s.getGoalRow(p.opposite());
+ 
++        // PROTOTIP (fase 7): amb bitboards (8x8), els veïns de cada pedra es compten amb dos bitCount.
++        if (n == 8 && s instanceof ZobristStatus) {
++            ZobristStatus z = (ZobristStatus) s;
++            long mineBB = me == 1 ? z.bb1 : z.bb2;
++            long theirBB = me == 1 ? z.bb2 : z.bb1;
++            for (long b = mineBB; b != 0; b &= b - 1) {
++                int sq = Long.numberOfTrailingZeros(b);
++                long nb = NEIGH[sq];
++                int own = Long.bitCount(nb & mineBB);
++                int opp = Long.bitCount(nb & theirBB);
++                int dist = Math.abs(goalMine - (sq >>> 3));
++                mine++;
++                pairsMine += own;
++                bestBalMine = Math.max(bestBalMine, opp - own - 1);
++                distMine = Math.min(distMine, dist);
++                advMine += advance(n, dist, opp > 0);
++            }
++            for (long b = theirBB; b != 0; b &= b - 1) {
++                int sq = Long.numberOfTrailingZeros(b);
++                long nb = NEIGH[sq];
++                int own = Long.bitCount(nb & theirBB);
++                int opp = Long.bitCount(nb & mineBB);
++                int dist = Math.abs(goalTheirs - (sq >>> 3));
++                theirs++;
++                pairsTheirs += own;
++                bestBalTheirs = Math.max(bestBalTheirs, opp - own - 1);
++                distTheirs = Math.min(distTheirs, dist);
++                advTheirs += advance(n, dist, opp > 0);
++            }
++        } else {
++        byte[] c;
++        if (s instanceof ZobristStatus) {
++            c = ((ZobristStatus) s).cells();
++        } else {
++            c = new byte[n * n];
++            for (int y = 0; y < n; y++) {
++                for (int x = 0; x < n; x++) {
++                    c[y * n + x] = (byte) s.getPos(x, y);
++                }
++            }
++        }
+         for (int y = 0; y < n; y++) {
++            int y0 = y > 0 ? y - 1 : 0, y1 = y < n - 1 ? y + 1 : n - 1;
++            int row = y * n;
+             for (int x = 0; x < n; x++) {
+-                int v = s.getPos(x, y);
++                int v = c[row + x];
+                 if (v == 0) {
+                     continue;
+                 }
+                 boolean isMine = v == me;
+-                // Una sola mirada als 8 veïns dóna les dues coses:
+-                //  - veïns del mateix color → parelles enganxades (cada parella es veu des de les dues pedres,
+-                //    per això més avall es divideix per 2);
+-                //  - balanç d'explosió = rivals - pròpies - 1 (la que esclata), igual que explosionBalance().
++                int x0 = x > 0 ? x - 1 : 0, x1 = x < n - 1 ? x + 1 : n - 1;
+                 int own = 0, opp = 0;
+-                for (int yy = Math.max(0, y - 1); yy <= Math.min(n - 1, y + 1); yy++) {
+-                    for (int xx = Math.max(0, x - 1); xx <= Math.min(n - 1, x + 1); xx++) {
+-                        int u = s.getPos(xx, yy);
++                for (int yy = y0; yy <= y1; yy++) {
++                    int r = yy * n;
++                    for (int xx = x0; xx <= x1; xx++) {
++                        int u = c[r + xx];
+                         if (u == v) {
+                             own++;
+                         } else if (u != 0) {
+@@ -116,7 +184,7 @@
+                         }
+                     }
+                 }
+-                own--;                                 // la pedra mateixa no és veïna seva
++                own--;
+                 int pairs = own;
+                 int bal = opp - own - 1;
+                 int dist = Math.abs((isMine ? goalMine : goalTheirs) - y);
+@@ -136,6 +204,7 @@
+                 }
+             }
+         }
++        }
+         int total = mine + theirs;
+ 
+         // 1. Material proporcional.
+@@ -156,6 +225,9 @@
+ 
+         // 5. Avanç (sense escalar pel nombre de pedres, com a profe1).
+         int advance = wAdvance * (advMine - advTheirs);
++        if (advScaled) {
++            advance = advance * REF / total;
++        }
+ 
+         return material + threat + fragility + race + advance;
+     }
+@@ -169,7 +241,7 @@
+         int r = n - 1 - dist;
+         int v = r;
+         if (r >= n - 3 && !(safeAdvance && touched)) {
+-            v += ADVANCE_ZONE_BONUS * (r - (n - 4));
++            v += zoneBonus * (r - (n - 4));
+         }
+         return v;
+     }
+diff --color -ruN base/src/edu/upc/epsevg/prop/bombardment/player/MoveOrderer.java proto/src/edu/upc/epsevg/prop/bombardment/player/MoveOrderer.java
+--- base/src/edu/upc/epsevg/prop/bombardment/player/MoveOrderer.java	2026-12-26 13:00:18.472354385 +0100
++++ proto/src/edu/upc/epsevg/prop/bombardment/player/MoveOrderer.java	2026-12-26 13:01:50.596954520 +0100
+@@ -47,32 +47,28 @@
+      * Modifica la mateixa llista (getMoves() en retorna una de nova a cada crida).
+      */
+     public void order(List<Move> moves, GameStatus s, int ply, Move pvMove){
+-        /* principal variation move: la jugada que, per una cerca anterior, 
+-           ja sabem que és la millor en aquella posició. */
+-        // Cada puntuació es calcula UN sol cop (score crida explosionBalance i isWinning, que són cars):
+-        // es guarden en un array i s'ordenen els índexs, en lloc de recalcular-les a cada comparació.
++        // PROTOTIP (fase 7): mateix ordre que abans (estable, de més a menys puntuació), però amb arrays
++        // i ordenació per inserció en lloc de List<Integer> + sort amb Comparator.
+         int k = moves.size();
+-        int[] scores = new int[k];
+-        List<Integer> idx = new ArrayList<>(k);
++        Move[] ms = new Move[k];
++        int[] sc = new int[k];
+         for (int i = 0; i < k; i++) {
+-            scores[i] = score(moves.get(i), s, ply, pvMove);
+-            idx.add(i);
+-        }
+-        idx.sort((a, b) -> Integer.compare(scores[b], scores[a]));
+-        List<Move> sorted = new ArrayList<>(k);
+-        for (int i : idx) {
+-            sorted.add(moves.get(i));
++            Move m = moves.get(i);
++            int v = score(m, s, ply, pvMove);
++            int j = i - 1;
++            while (j >= 0 && sc[j] < v) {
++                sc[j + 1] = sc[j];
++                ms[j + 1] = ms[j];
++                j--;
++            }
++            sc[j + 1] = v;
++            ms[j + 1] = m;
+         }
+         for (int i = 0; i < k; i++) {
+-            moves.set(i, sorted.get(i));
++            moves.set(i, ms[i]);
+         }
+-
+     }
+ 
+-    /**
+-     * Guarda m com a killer del ply: una jugada que ha provocat un tall i que probablement també
+-     * en provocarà a les branques germanes. Se'n guarden 2 per ply, sense duplicats; la més recent va primer.
+-     */
+     public void storeKiller(Move m, int ply){
+         if (ply < 0 || ply >= MAX_PLY) {
+             return;                            // fora de la taula (p.ex. amb extensions): s'ignora
+@@ -117,15 +113,33 @@
+     private int score(Move m, GameStatus s, int ply, Move pvMove){
+         if (pvMove != null && m.equals(pvMove)) {
+             return SCORE_PV;
+-        } else if (isWinning(m, s)){
+-            return SCORE_WIN;
+-        } else if (m.isExplosion()){
+-            int b = s.explosionBalance(m.getFromX(), m.getFromY());
++        } else if (m.isExplosion()) {
++            // PROTOTIP: isWinning i explosionBalance en un sol recorregut dels veïns.
++            int me = s.getCurrentPlayer().getColor();
++            int x = m.getFromX(), y = m.getFromY(), n = s.getSize();
++            int own = 0, opp = 0;
++            for (int yy = Math.max(0, y - 1); yy <= Math.min(n - 1, y + 1); yy++) {
++                for (int xx = Math.max(0, x - 1); xx <= Math.min(n - 1, x + 1); xx++) {
++                    int c = s.getPos(xx, yy);
++                    if (c == me) {
++                        own++;
++                    } else if (c != 0) {
++                        opp++;
++                    }
++                }
++            }
++            PlayerType p = s.getCurrentPlayer();
++            if (opp == s.getStoneCount(p.opposite()) && own < s.getStoneCount(p)) {
++                return SCORE_WIN;
++            }
++            int b = opp - own;
+             if (b > 0){
+-                return SCORE_EXPLOSION + b * 1000; 
++                return SCORE_EXPLOSION + b * 1000;
+             } else {
+-                return BAD_EXPLOSION + b; 
++                return BAD_EXPLOSION + b;
+             }
++        } else if (m.getToY() == s.getGoalRow(s.getCurrentPlayer())) {
++            return SCORE_WIN;
+         } else if (useKillers && isKiller(m, ply)){
+             if (killers[ply][0] != null && m.equals(killers[ply][0])){
+                 return SCORE_KILLER_1;
+diff --color -ruN base/src/edu/upc/epsevg/prop/bombardment/player/MyPlayer.java proto/src/edu/upc/epsevg/prop/bombardment/player/MyPlayer.java
+--- base/src/edu/upc/epsevg/prop/bombardment/player/MyPlayer.java	2026-12-26 13:00:18.472409970 +0100
++++ proto/src/edu/upc/epsevg/prop/bombardment/player/MyPlayer.java	2026-12-26 13:08:10.615050535 +0100
+@@ -63,6 +63,9 @@
+     private final boolean lmr;
+     /** Quiescence amb amenaces (v0.9): sense stand pat si el rival guanya a la jugada següent. */
+     private final boolean qThreat;
++    /** PROTOTIP (fase 8): null-move pruning amb reducció NM_R. */
++    private boolean nullMove = false;
++    private int nmR = 2;
+     /** LMR: es redueix a partir d'aquesta posició de la llista ordenada (0 = la primera jugada). */
+     private static final int LMR_FROM = 3;
+     /** LMR: només als nodes amb aquesta profunditat restant o més (perquè la cerca reduïda no quedi a 0). */
+@@ -119,6 +122,52 @@
+         this(name, depth, new Heuristic(1, false), useKillers, useHistory, true, pvs, lmr, qThreat);
+     }
+ 
++    /**
++     * PROTOTIP: v0.9 (PVS + LMR + amenaces) amb opcions separades per ';':
++     * m/t/f/r/a&lt;n&gt; pesos (material, amenaça, fragilitat, cursa, avanç), s = safeAdvance, z&lt;n&gt; bonus de zona,
++     * as = avanç escalat per pedres, nm = null move, R&lt;n&gt; reducció del null move.
++     */
++    public MyPlayer(String name, int depth, String flags) {
++        this(name, depth, heuristicFrom(flags), false, false, true, true, true, true);
++        for (String f : flags.split(";")) {
++            if (f.equals("nm")) {
++                nullMove = true;
++            } else if (f.startsWith("R")) {
++                nmR = Integer.parseInt(f.substring(1));
++            }
++        }
++    }
++
++    private static Heuristic heuristicFrom(String flags) {
++        int m = 10, t = 0, fr = 2, r = 0, a = 1, z = 6;
++        boolean safe = false, as = false;
++        for (String f : flags.split(";")) {
++            if (f.isEmpty() || f.equals("-") || f.equals("nm") || f.startsWith("R")) {
++                continue;
++            }
++            if (f.equals("s")) {
++                safe = true;
++            } else if (f.equals("as")) {
++                as = true;
++            } else {
++                int v = Integer.parseInt(f.substring(1));
++                switch (f.charAt(0)) {
++                    case 'm': m = v; break;
++                    case 't': t = v; break;
++                    case 'f': fr = v; break;
++                    case 'r': r = v; break;
++                    case 'a': a = v; break;
++                    case 'z': z = v; break;
++                    default: throw new IllegalArgumentException(f);
++                }
++            }
++        }
++        Heuristic h = new Heuristic(m, t, fr, r, a, safe);
++        h.zoneBonus = z;
++        h.advScaled = as;
++        return h;
++    }
++
+     private MyPlayer(String name, int depth, Heuristic heuristic, boolean useKillers, boolean useHistory,
+             boolean quiescence) {
+         this(name, depth, heuristic, useKillers, useHistory, quiescence, false, false, false);
+@@ -283,6 +332,16 @@
+                 }
+             }
+         }
++        if (nullMove && depth >= nmR + 1 && beta < WIN - MAX_DEPTH && s.getLastMove() != null
++                && s.getStoneCount(jo) > 3 && !opponentThreatens(s) && evaluate(s, jo) >= beta) {
++            int v = min(s.nullMove(), depth - 1 - nmR, beta - 1, beta, ply + 1);
++            if (timeoutReached) {
++                return 0;
++            }
++            if (v >= beta) {
++                return beta;
++            }
++        }
+         List<Move> moves = s.getMoves(); 
+         orderer.order(moves, s, ply, ttMove); 
+         int idx = 0;                           // posició de la jugada a la llista ordenada (per a PVS i LMR)
+@@ -364,6 +423,16 @@
+                 }
+             }
+         }
++        if (nullMove && depth >= nmR + 1 && alfa > -WIN + MAX_DEPTH && s.getLastMove() != null
++                && s.getStoneCount(jo.opposite()) > 3 && !opponentThreatens(s) && evaluate(s, jo) <= alfa) {
++            int v = max(s.nullMove(), depth - 1 - nmR, alfa, alfa + 1, ply + 1);
++            if (timeoutReached) {
++                return 0;
++            }
++            if (v <= alfa) {
++                return alfa;
++            }
++        }
+         List<Move> moves = s.getMoves(); 
+         orderer.order(moves, s, ply, ttMove); 
+         int idx = 0;                           // posició de la jugada a la llista ordenada (per a PVS i LMR)
+@@ -425,7 +494,7 @@
+      *
+      * @param qply jugades fetes dins de la quiescence (0 = la fulla de la cerca normal, que ja s'ha comptat)
+      */
+-    private int quiesceMax(GameStatus s, int alfa, int beta, int qply) {
++    private int quiesceMax(ZobristStatus s, int alfa, int beta, int qply) {
+         if (timeoutReached) {
+             return 0;                          // la iteració es descartarà
+         }
+@@ -455,7 +524,7 @@
+         }
+         for (Move m : moves) {
+             ++nodes;                           // cada fill de la quiescence és un node nou
+-            GameStatus fill = new GameStatus(s);   // sense hash: aquí no es fa servir la taula
++            ZobristStatus fill = new ZobristStatus(s);   // PROTOTIP: movePiece ràpid
+             fill.movePiece(m);
+             int val = quiesceMin(fill, alfa, beta, qply + 1);
+             if (timeoutReached) {
+@@ -471,7 +540,7 @@
+     }
+ 
+     /** El mateix que {@link #quiesceMax} per al jugador que minimitza: l'heurística és una cota superior. */
+-    private int quiesceMin(GameStatus s, int alfa, int beta, int qply) {
++    private int quiesceMin(ZobristStatus s, int alfa, int beta, int qply) {
+         if (timeoutReached) {
+             return 0;
+         }
+@@ -500,7 +569,7 @@
+         }
+         for (Move m : moves) {
+             ++nodes;
+-            GameStatus fill = new GameStatus(s);
++            ZobristStatus fill = new ZobristStatus(s);
+             fill.movePiece(m);
+             int val = quiesceMax(fill, alfa, beta, qply + 1);
+             if (timeoutReached) {
+@@ -627,6 +696,50 @@
+         }
+         int myStones = s.getStoneCount(me);
+         int theirStones = s.getStoneCount(me.opposite());
++        if (n == 8 && s instanceof ZobristStatus) {
++            // PROTOTIP (fase 7): el mateix recorregut amb bitboards (mateix ordre: y, després x).
++            ZobristStatus z = (ZobristStatus) s;
++            long mineBB = mine == 1 ? z.bb1 : z.bb2;
++            long theirBB = mine == 1 ? z.bb2 : z.bb1;
++            int k = 0;
++            int[] bal = null, sqs = null;
++            for (long b = mineBB; b != 0; b &= b - 1) {
++                int sq = Long.numberOfTrailingZeros(b);
++                long nb = Heuristic.neighbours(sq);
++                int own = Long.bitCount(nb & mineBB) + 1;
++                int opp = Long.bitCount(nb & theirBB);
++                if (opp == theirStones && own < myStones) {
++                    return List.of(Move.explosion(sq & 7, sq >>> 3));
++                }
++                if (opp > own) {
++                    if (bal == null) {
++                        bal = new int[16];
++                        sqs = new int[16];
++                    } else if (k == bal.length) {
++                        bal = java.util.Arrays.copyOf(bal, 2 * k);
++                        sqs = java.util.Arrays.copyOf(sqs, 2 * k);
++                    }
++                    // inserció estable, de més a menys balanç
++                    int v = opp - own, j = k - 1;
++                    while (j >= 0 && bal[j] < v) {
++                        bal[j + 1] = bal[j];
++                        sqs[j + 1] = sqs[j];
++                        j--;
++                    }
++                    bal[j + 1] = v;
++                    sqs[j + 1] = sq;
++                    k++;
++                }
++            }
++            if (k == 0) {
++                return List.of();
++            }
++            List<Move> moves = new ArrayList<>(k);
++            for (int i = 0; i < k; i++) {
++                moves.add(Move.explosion(sqs[i] & 7, sqs[i] >>> 3));
++            }
++            return moves;
++        }
+         List<int[]> cand = new ArrayList<>();  // {balanç, x, y}
+         for (int y = 0; y < n; y++) {
+             for (int x = 0; x < n; x++) {
+diff --color -ruN base/src/edu/upc/epsevg/prop/bombardment/player/ZobristStatus.java proto/src/edu/upc/epsevg/prop/bombardment/player/ZobristStatus.java
+--- base/src/edu/upc/epsevg/prop/bombardment/player/ZobristStatus.java	2026-12-26 13:00:18.472286657 +0100
++++ proto/src/edu/upc/epsevg/prop/bombardment/player/ZobristStatus.java	2026-12-26 13:07:30.838745243 +0100
+@@ -1,5 +1,7 @@
+ package edu.upc.epsevg.prop.bombardment.player;
+ 
++import java.util.ArrayList;
++import java.util.List;
+ import java.util.Random;
+ 
+ import edu.upc.epsevg.prop.bombardment.GameStatus;
+@@ -51,6 +53,24 @@
+     /** Hash de la posició actual. */
+     private long hash;
+ 
++    /** PROTOTIP: bitboards (bit y * 8 + x) de PLAYER1 i PLAYER2. Només amb n == 8; si no, queden a 0. */
++    long bb1, bb2;
++
++    private void computeBitboards() {
++        bb1 = 0;
++        bb2 = 0;
++        if (n != 8) {
++            return;
++        }
++        for (int i = 0; i < 64; i++) {
++            if (cells[i] == 1) {
++                bb1 |= 1L << i;
++            } else if (cells[i] == -1) {
++                bb2 |= 1L << i;
++            }
++        }
++    }
++
+     /**
+      * Per a l'arrel, el motor ens passa un GameStatus normal. super(s) copia el tauler, el torn i altres dades.
+      * Els constructors de GameStatus NO criden setCell, així que el hash s'ha de calcular aquí sencer.
+@@ -58,6 +78,7 @@
+     public ZobristStatus(GameStatus s) {
+         super(s);
+         hash = computeHash();
++        computeBitboards();
+     }
+ 
+     /**
+@@ -67,6 +88,8 @@
+     public ZobristStatus(ZobristStatus s) {
+         super(s);
+         hash = s.hash;
++        bb1 = s.bb1;
++        bb2 = s.bb2;
+     }
+ 
+     /** Hash de la posició (tauler + qui mou). */
+@@ -107,6 +130,16 @@
+             hash = hash ^ Z[index(x, y)][colorIndex(old)];
+         }
+         super.setCell(x, y, v);
++        if (n == 8) {
++            long bit = 1L << (y * 8 + x);
++            bb1 &= ~bit;
++            bb2 &= ~bit;
++            if (v == 1) {
++                bb1 |= bit;
++            } else if (v == -1) {
++                bb2 |= bit;
++            }
++        }
+         if (v != 0) {
+             hash = hash ^ Z[index(x, y)][colorIndex(v)];
+         }
+@@ -116,10 +149,119 @@
+      * super.movePiece aplica la jugada (crida setCell per a cada casella que canvia, i per tant el hash
+      * de les pedres ja s'actualitza sol) i passa el torn. Només falta reflectir el canvi de torn.
+      */
++    /** PROTOTIP (fase 7): si cert, movePiece fa la jugada directament sobre cells (sense isLegal ni setCell). */
++    static boolean FAST_MOVE = true;
++
+     @Override
+     public void movePiece(Move m) {
+-        super.movePiece(m);
+-        hash = hash ^ TURN;
++        if (!FAST_MOVE) {
++            super.movePiece(m);
++            hash = hash ^ TURN;
++            return;
++        }
++        int me = currentPlayer.getColor();
++        int fx = m.getFromX(), fy = m.getFromY();
++        long h = hash;
++        if (m.isExplosion()) {
++            for (int yy = Math.max(0, fy - 1); yy <= Math.min(n - 1, fy + 1); yy++) {
++                for (int xx = Math.max(0, fx - 1); xx <= Math.min(n - 1, fx + 1); xx++) {
++                    int i = yy * n + xx;
++                    int v = cells[i];
++                    if (v != 0) {
++                        h ^= Z[index(xx, yy)][colorIndex(v)];
++                        cells[i] = 0;
++                        if (v == 1) {
++                            stones1--;
++                        } else {
++                            stones2--;
++                        }
++                        if (n == 8) {
++                            bb1 &= ~(1L << i);
++                            bb2 &= ~(1L << i);
++                        }
++                    }
++                }
++            }
++            if (stones1 == 0 && stones2 == 0) {
++                gameOver = true;
++                winner = null;
++            } else if (stones1 == 0) {
++                gameOver = true;
++                winner = PlayerType.PLAYER2;
++            } else if (stones2 == 0) {
++                gameOver = true;
++                winner = PlayerType.PLAYER1;
++            }
++        } else {
++            int tx = m.getToX(), ty = m.getToY();
++            int ci = colorIndex(me);
++            h ^= Z[index(fx, fy)][ci] ^ Z[index(tx, ty)][ci];
++            cells[fy * n + fx] = 0;
++            cells[ty * n + tx] = (byte) me;
++            if (n == 8) {
++                long d = (1L << (fy * 8 + fx)) | (1L << (ty * 8 + tx));
++                if (me == 1) {
++                    bb1 ^= d;
++                } else {
++                    bb2 ^= d;
++                }
++            }
++            if (ty == getGoalRow(currentPlayer)) {
++                gameOver = true;
++                winner = currentPlayer;
++            }
++        }
++        lastMove = m;
++        plies++;
++        currentPlayer = currentPlayer.opposite();
++        hash = h ^ TURN;
++    }
++
++    /** PROTOTIP: el mateix que GameStatus.getMoves (mateix ordre), amb la llista ja dimensionada. */
++    @Override
++    public List<Move> getMoves() {
++        if (gameOver) {
++            return new ArrayList<>();
++        }
++        List<Move> res = new ArrayList<>(64);
++        int me = currentPlayer.getColor(), dy = currentPlayer.forward();
++        for (int y = 0; y < n; y++) {
++            int ty = y + dy;
++            if (ty < 0 || ty >= n) {
++                continue;
++            }
++            for (int x = 0; x < n; x++) {
++                if (cells[y * n + x] != me) {
++                    continue;
++                }
++                for (int dx = -1; dx <= 1; dx++) {
++                    int tx = x + dx;
++                    if (tx >= 0 && tx < n && cells[ty * n + tx] == 0) {
++                        res.add(Move.step(x, y, tx, ty));
++                    }
++                }
++            }
++        }
++        for (int i = 0; i < cells.length; i++) {
++            if (cells[i] == me) {
++                res.add(Move.explosion(i % n, i / n));
++            }
++        }
++        return res;
++    }
++
++    /** PROTOTIP (null move): la mateixa posició amb el torn canviat (sense jugada). */
++    ZobristStatus nullMove() {
++        ZobristStatus c = new ZobristStatus(this);
++        c.currentPlayer = currentPlayer.opposite();
++        c.hash ^= TURN;
++        c.lastMove = null;
++        return c;
++    }
++
++    /** PROTOTIP: accés directe al tauler (index = y * n + x) per a l'heurística i l'ordenació. */
++    byte[] cells() {
++        return cells;
+     }
+ 
+     /** Índex de la casella (x, y) a Z. */

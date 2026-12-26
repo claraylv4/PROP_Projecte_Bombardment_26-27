@@ -47,32 +47,28 @@ public class MoveOrderer {
      * Modifica la mateixa llista (getMoves() en retorna una de nova a cada crida).
      */
     public void order(List<Move> moves, GameStatus s, int ply, Move pvMove){
-        /* principal variation move: la jugada que, per una cerca anterior, 
-           ja sabem que és la millor en aquella posició. */
-        // Cada puntuació es calcula UN sol cop (score crida explosionBalance i isWinning, que són cars):
-        // es guarden en un array i s'ordenen els índexs, en lloc de recalcular-les a cada comparació.
+        // v1.0: mateix ordre que abans (estable, de més a menys puntuació), però amb arrays
+        // i ordenació per inserció en lloc de List<Integer> + sort amb Comparator.
         int k = moves.size();
-        int[] scores = new int[k];
-        List<Integer> idx = new ArrayList<>(k);
+        Move[] ms = new Move[k];
+        int[] sc = new int[k];
         for (int i = 0; i < k; i++) {
-            scores[i] = score(moves.get(i), s, ply, pvMove);
-            idx.add(i);
-        }
-        idx.sort((a, b) -> Integer.compare(scores[b], scores[a]));
-        List<Move> sorted = new ArrayList<>(k);
-        for (int i : idx) {
-            sorted.add(moves.get(i));
+            Move m = moves.get(i);
+            int v = score(m, s, ply, pvMove);
+            int j = i - 1;
+            while (j >= 0 && sc[j] < v) {
+                sc[j + 1] = sc[j];
+                ms[j + 1] = ms[j];
+                j--;
+            }
+            sc[j + 1] = v;
+            ms[j + 1] = m;
         }
         for (int i = 0; i < k; i++) {
-            moves.set(i, sorted.get(i));
+            moves.set(i, ms[i]);
         }
-
     }
 
-    /**
-     * Guarda m com a killer del ply: una jugada que ha provocat un tall i que probablement també
-     * en provocarà a les branques germanes. Se'n guarden 2 per ply, sense duplicats; la més recent va primer.
-     */
     public void storeKiller(Move m, int ply){
         if (ply < 0 || ply >= MAX_PLY) {
             return;                            // fora de la taula (p.ex. amb extensions): s'ignora
@@ -117,15 +113,33 @@ public class MoveOrderer {
     private int score(Move m, GameStatus s, int ply, Move pvMove){
         if (pvMove != null && m.equals(pvMove)) {
             return SCORE_PV;
-        } else if (isWinning(m, s)){
-            return SCORE_WIN;
-        } else if (m.isExplosion()){
-            int b = s.explosionBalance(m.getFromX(), m.getFromY());
-            if (b > 0){
-                return SCORE_EXPLOSION + b * 1000; 
-            } else {
-                return BAD_EXPLOSION + b; 
+        } else if (m.isExplosion()) {
+            // v1.0: si guanya i el balanç (abans isWinning i explosionBalance) en un sol recorregut dels veïns.
+            int me = s.getCurrentPlayer().getColor();
+            int x = m.getFromX(), y = m.getFromY(), n = s.getSize();
+            int own = 0, opp = 0;
+            for (int yy = Math.max(0, y - 1); yy <= Math.min(n - 1, y + 1); yy++) {
+                for (int xx = Math.max(0, x - 1); xx <= Math.min(n - 1, x + 1); xx++) {
+                    int c = s.getPos(xx, yy);
+                    if (c == me) {
+                        own++;
+                    } else if (c != 0) {
+                        opp++;
+                    }
+                }
             }
+            PlayerType p = s.getCurrentPlayer();
+            if (opp == s.getStoneCount(p.opposite()) && own < s.getStoneCount(p)) {
+                return SCORE_WIN;
+            }
+            int b = opp - own;
+            if (b > 0){
+                return SCORE_EXPLOSION + b * 1000;
+            } else {
+                return BAD_EXPLOSION + b;
+            }
+        } else if (m.getToY() == s.getGoalRow(s.getCurrentPlayer())) {
+            return SCORE_WIN;
         } else if (useKillers && isKiller(m, ply)){
             if (killers[ply][0] != null && m.equals(killers[ply][0])){
                 return SCORE_KILLER_1;
@@ -143,38 +157,6 @@ public class MoveOrderer {
         }
         return hist + advance;
 
-    }
-
-    /**
-     * Cert si la jugada guanya immediatament: un pas que arriba a la fila objectiu de qui mou,
-     * o una explosió que s'endú totes les pedres rivals que queden sense endur-se totes les pròpies (seria taules).
-     */
-    private boolean isWinning(Move m, GameStatus s){
-        if (!m.isExplosion()) {
-            return m.getToY() == s.getGoalRow(s.getCurrentPlayer());
-        }
-
-        PlayerType me = s.getCurrentPlayer();
-        PlayerType opponent = me.opposite();
-        int removedMine = 0;
-        int removedOpponent = 0;
-        int x = m.getToX();
-        int y = m.getToY();
-        int size = s.getSize();
-
-        for (int yy = Math.max(0, y - 1); yy <= Math.min(size - 1, y + 1); yy++) {
-            for (int xx = Math.max(0, x - 1); xx <= Math.min(size - 1, x + 1); xx++) {
-                int color = s.getPos(xx, yy);
-                if (color == me.getColor()) {
-                    removedMine++;
-                } else if (color == opponent.getColor()) {
-                    removedOpponent++;
-                }
-            }
-        }
-
-        return removedOpponent == s.getStoneCount(opponent)
-                && removedMine < s.getStoneCount(me);
     }
 
     /** Cert si m és una de les dues killers guardades per al ply. */

@@ -36,6 +36,30 @@ public class Heuristic {
     /** Bonus d'avanç per fila dins de la zona final (les dues files abans de la meta): 6, després 12. */
     private static final int ADVANCE_ZONE_BONUS = 6;
 
+    /** v1.0: bitboard dels veïns (sense la casella mateixa) de cada casella del 8x8 (bit y * 8 + x). */
+    private static final long[] NEIGH = new long[64];
+
+    static {
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                long m = 0;
+                for (int yy = Math.max(0, y - 1); yy <= Math.min(7, y + 1); yy++) {
+                    for (int xx = Math.max(0, x - 1); xx <= Math.min(7, x + 1); xx++) {
+                        if (xx != x || yy != y) {
+                            m |= 1L << (yy * 8 + xx);
+                        }
+                    }
+                }
+                NEIGH[y * 8 + x] = m;
+            }
+        }
+    }
+
+    /** Veïns de la casella sq del 8x8 (també per a {@code MyPlayer.tacticalMoves}). */
+    static long neighbours(int sq) {
+        return NEIGH[sq];
+    }
+
     private final int wMaterial;
     private final int wThreat;
     private final int wFragility;
@@ -94,21 +118,62 @@ public class Heuristic {
         int advMine = 0, advTheirs = 0;
         int goalMine = s.getGoalRow(p), goalTheirs = s.getGoalRow(p.opposite());
 
+        // v1.0: amb bitboards (8x8), els veïns de cada pedra es compten amb dos bitCount; si no, amb l'array.
+        if (n == 8 && s instanceof ZobristStatus) {
+            ZobristStatus z = (ZobristStatus) s;
+            long mineBB = me == 1 ? z.bb1 : z.bb2;
+            long theirBB = me == 1 ? z.bb2 : z.bb1;
+            for (long b = mineBB; b != 0; b &= b - 1) {
+                int sq = Long.numberOfTrailingZeros(b);
+                long nb = NEIGH[sq];
+                int own = Long.bitCount(nb & mineBB);
+                int opp = Long.bitCount(nb & theirBB);
+                int dist = Math.abs(goalMine - (sq >>> 3));
+                mine++;
+                pairsMine += own;
+                bestBalMine = Math.max(bestBalMine, opp - own - 1);
+                distMine = Math.min(distMine, dist);
+                advMine += advance(n, dist, opp > 0);
+            }
+            for (long b = theirBB; b != 0; b &= b - 1) {
+                int sq = Long.numberOfTrailingZeros(b);
+                long nb = NEIGH[sq];
+                int own = Long.bitCount(nb & theirBB);
+                int opp = Long.bitCount(nb & mineBB);
+                int dist = Math.abs(goalTheirs - (sq >>> 3));
+                theirs++;
+                pairsTheirs += own;
+                bestBalTheirs = Math.max(bestBalTheirs, opp - own - 1);
+                distTheirs = Math.min(distTheirs, dist);
+                advTheirs += advance(n, dist, opp > 0);
+            }
+        } else {
+        byte[] c;
+        if (s instanceof ZobristStatus) {
+            c = ((ZobristStatus) s).cells();
+        } else {
+            c = new byte[n * n];
+            for (int y = 0; y < n; y++) {
+                for (int x = 0; x < n; x++) {
+                    c[y * n + x] = (byte) s.getPos(x, y);
+                }
+            }
+        }
         for (int y = 0; y < n; y++) {
+            int y0 = y > 0 ? y - 1 : 0, y1 = y < n - 1 ? y + 1 : n - 1;
+            int row = y * n;
             for (int x = 0; x < n; x++) {
-                int v = s.getPos(x, y);
+                int v = c[row + x];
                 if (v == 0) {
                     continue;
                 }
                 boolean isMine = v == me;
-                // Una sola mirada als 8 veïns dóna les dues coses:
-                //  - veïns del mateix color → parelles enganxades (cada parella es veu des de les dues pedres,
-                //    per això més avall es divideix per 2);
-                //  - balanç d'explosió = rivals - pròpies - 1 (la que esclata), igual que explosionBalance().
+                int x0 = x > 0 ? x - 1 : 0, x1 = x < n - 1 ? x + 1 : n - 1;
                 int own = 0, opp = 0;
-                for (int yy = Math.max(0, y - 1); yy <= Math.min(n - 1, y + 1); yy++) {
-                    for (int xx = Math.max(0, x - 1); xx <= Math.min(n - 1, x + 1); xx++) {
-                        int u = s.getPos(xx, yy);
+                for (int yy = y0; yy <= y1; yy++) {
+                    int r = yy * n;
+                    for (int xx = x0; xx <= x1; xx++) {
+                        int u = c[r + xx];
                         if (u == v) {
                             own++;
                         } else if (u != 0) {
@@ -116,7 +181,7 @@ public class Heuristic {
                         }
                     }
                 }
-                own--;                                 // la pedra mateixa no és veïna seva
+                own--;
                 int pairs = own;
                 int bal = opp - own - 1;
                 int dist = Math.abs((isMine ? goalMine : goalTheirs) - y);
@@ -135,6 +200,7 @@ public class Heuristic {
                     advTheirs += adv;
                 }
             }
+        }
         }
         int total = mine + theirs;
 

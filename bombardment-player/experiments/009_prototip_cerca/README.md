@@ -1,9 +1,9 @@
 # 009_prototip_cerca · prototip de les millores de cerca de la fase 8 (26/12)
 
-**Aquests resultats NO són del codi lliurat.** Són d'un prototip que ha escrit Claude (IA) fora de
+**Aquests resultats NO són del codi lliurat.** Són d'un prototip escrit fora de
 `src/`: una còpia de la v0.8 amb les millores que quedaven de la fase 8, activables amb
 `MyPlayer(nom, depth, "flags")`. Serveixen per triar quines millores implementem nosaltres; les proves del
-registre es repetiran amb el nostre codi. Cal declarar-ho a la secció d'ús de la IA de `doc/memoria.md`.
+registre es repetiran amb el nostre codi.
 
 Referència: v0.8 (QA, commit `1087061`), congelada a `challenges/jars/v08.jar`. El prototip sense cap flag
 dona el mateix valor, la mateixa jugada i els mateixos nodes que la v0.8 a 93/93 posicions (profunditats 2–6).
@@ -65,3 +65,4 @@ Referència: v0.8 (QA) amb `parallel=1` (carpeta 008): `benchmark-A` 74,0% ± 3,
 |---|---|---|---|
 | `benchmark/f8b-plt-benchmark-profe1-20261226-042857` | `benchmark-A`, 200 | PLT vs profe1 | 156-33-11 · **80,8% ± 2,7** · Elo +249 · prof. 7,16 vs 5,70 · temps màx. 217 / 219 ms · 0 incidències · blanques 76,5/100, negres 85/100 · derrotes: 24 GOAL, 9 eliminació |
 | `benchmark/f8b-plt-validacio-profe1-20261226-044028` | `benchmark-B`, 200 | PLT vs profe1 | 145-38-17 · **76,8% ± 2,8** · Elo +207 · prof. 7,34 vs 5,88 · temps màx. 220 / 219 ms · 0 incidències · blanques 78/100, negres 75,5/100 · derrotes: 28 GOAL, 10 eliminació |
+

@@ -183,3 +183,30 @@ Detall a `010_v09_pvs_lmr/README.md`. 200 ms/jugada, 0 incidències a tots, temp
 | `lmr/v09-lmr-min4-vs-plt-20261226-075535` | challenge, `prova-100`, 200 partides | LMR prof. ≥ 4 vs PLT | 90-84-26 · **51,5% ± 3,3** |
 | `ordenacio/v09-pltk-vs-plt-20261226-080923` | challenge, `prova-100`, 200 partides | PLT + killers vs PLT | 72-93-35 · **44,8% ± 3,2** |
 | `ordenacio/v09-plth-vs-plt-20261226-082254` | challenge, `prova-100`, 200 partides | PLT + history vs PLT | 56-110-34 · **36,5% ± 3,1** |
+
+## 011_prototip_fases_7_8_9
+
+Prototip de Claude a partir de la v0.9 (patch a `prototips/fase7-8-9.patch`, jar `challenges/jars/proto-f9.jar`): rendiment
+(bitboards), pesos de l'heurística i null move. Detall a `011_prototip_fases_7_8_9/README.md`. 200 ms/jugada, 0 incidències.
+
+| Fitxer | Tipus | Variant | Resultat |
+|---|---|---|---|
+| `rendiment/f7-fast-vs-v09-20261226-132016` | challenge, `prova-100`, 200 partides | ràpida vs v0.9 | 115-52-33 · **65,8% ± 3,0** |
+| `heuristica/f9-f0-vs-fast-20261226-134518` | challenge, `prova-100`, 200 partides | fragilitat 0 vs ràpida | 140-44-16 · **74,0% ± 2,9** |
+| `heuristica/f9-m14-vs-fast-20261226-151756` | challenge, `prova-100`, 200 partides | material 14 vs ràpida | 126-43-31 · **70,8% ± 2,9** |
+| `heuristica/f9-s-vs-fast-20261226-142440` | challenge, `prova-100`, 200 partides | avanç segur vs ràpida | 89-89-22 · **50,0% ± 3,3** |
+| `heuristica/f9-t3-vs-fast-20261226-141129` | challenge, `prova-100`, 200 partides | amenaça 3 vs ràpida | 75-91-34 · **46,0% ± 3,2** |
+| `heuristica/f9-z4-vs-fast-20261226-150433` | challenge, `prova-100`, 200 partides | zona 4 vs ràpida | 66-86-48 · **45,0% ± 3,1** |
+| `heuristica/f9-z8-vs-fast-20261226-145108` | challenge, `prova-100`, 200 partides | zona 8 vs ràpida | 74-98-28 · **44,0% ± 3,3** |
+| `heuristica/f9-as-vs-fast-20261226-143741` | challenge, `prova-100`, 200 partides | avanç escalat vs ràpida | 53-121-26 · **33,0% ± 3,1** |
+| `heuristica/f9-a2-vs-fast-20261226-133333` | challenge, `prova-100`, 200 partides | avanç 2 vs ràpida | 38-141-21 · **24,3% ± 2,8** |
+| `heuristica/f9-f4-vs-fast-20261226-135801` | challenge, `prova-100`, 200 partides | fragilitat 4 vs ràpida | 12-180-8 · **8,0% ± 1,8** |
+| `nullmove/f9-nm-vs-fast-20261226-153116` | challenge, `prova-100`, 200 partides | null move R=2 vs ràpida | 105-64-31 · **60,3% ± 3,2** |
+| `nullmove/f9-nmR3-vs-fast-20261226-154446` | challenge, `prova-100`, 200 partides | null move R=3 vs ràpida | 74-89-37 · **46,3% ± 3,2** |
+| `combinacio/f9c-C-vs-fast-20261226-155700` | challenge, `prova-100`, 200 partides | C (f0, m14, nm) vs ràpida | 148-49-3 · **74,8% ± 3,0** |
+| `combinacio/f9c-Cnonm-vs-C-20261226-160920` | challenge, `prova-100`, 200 partides | C sense nm vs C | 79-100-21 · **44,8% ± 3,3** |
+| `combinacio/f9c-Cm20-vs-C-20261226-162138` | challenge, `prova-100`, 200 partides | C amb m20 vs C | 77-99-24 · **44,5% ± 3,3** |
+| `combinacio/f9c-Cfm2-vs-C-20261226-163220` | challenge, `prova-100`, 200 partides | C amb f−2 vs C | 18-182-0 · **9,0% ± 2,0** |
+| `benchmark/f9c-C-benchA-profe1-20261226-171603` | challenge, `benchmark-A`, 200 partides, `parallel=1` | C vs profe1 | 180-13-7 · **91,8% ± 1,8** · prof. 9,76 vs 6,10 |
+| `benchmark/f9c-C-benchB-profe1-20261226-175935` | challenge, `benchmark-B`, 200 partides, `parallel=1` | C vs profe1 | 175-16-9 · **89,8% ± 2,0** · prof. 9,60 vs 6,06 |
+| `v10/v10-benchmark-profe1-20261226-190915` | challenge, `benchmark-A`, 200 partides, `parallel=1` | v1.0 (`src/`, `MyPlayer()`) vs profe1 | 176-14-10 · **90,5% ± 1,9** · prof. 9,64 vs 6,13 |

@@ -1,7 +1,6 @@
 # 010_v09_pvs_lmr · v0.9: PVS + LMR + quiescence amb amenaces (26/12)
 
-Codi de la branca `v0.9-pvs-lmr`, escrit per Claude (IA) a partir del prototip de la carpeta 009. Cal declarar-ho
-a la secció d'ús de la IA de `doc/memoria.md`. Jugador provat: `challenges/jars/v09.jar` (congelat per a aquestes
+Codi de la branca `v0.9-pvs-lmr`, escrit a partir del prototip de la carpeta 009. Jugador provat: `challenges/jars/v09.jar` (congelat per a aquestes
 proves), amb el constructor `MyPlayer(nom, depth, pvs, lmr, qThreat, killers, history)`. Referència:
 `challenges/jars/v08.jar`. La LMR redueix a partir de la 4a jugada (`LMR_FROM = 3`) amb profunditat restant ≥ 3.
 

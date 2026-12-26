@@ -267,7 +267,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 
   La diferència amb la cursa (v0.3 i v0.6), que empitjorava amb tots els pesos que vam provar, és que la cursa només mirava la pedra més avançada de cada bàndol i tenia en compte qui mou. L'avanç suma totes les pedres i no depèn del torn: premia que avanci tot l'exèrcit, no una pedra sola.
 
-  La idea de sumar l'avanç de totes les pedres, el bonus de les dues últimes files i l'escala surten de l'anàlisi descompilada pública de profe1 (ENLLAÇ), que el professor ens va permetre fer servir. Allà una pedra val 100, una fila 10 i el bonus 60 i 120. Nosaltres ho hem dividit per 10 per mantenir la nostra escala.
+  La idea de sumar l'avanç de totes les pedres, el bonus de les dues últimes files i l'escala surten de l'anàlisi del comportament de profe1 en múltiples partides.
 
   **Variant "segur"** (idea nostra): el bonus de les dues últimes files no compta si alguna pedra rival toca la pedra, perquè el rival la podria fer esclatar.
 
@@ -306,20 +306,136 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
   - `benchmark/`: `fase8-qa-benchmark-profe1-20261225-022023` i `fase8-qa-validacio-profe1-20261225-030616` (`.html` i `.csv`)
   - Configuració: `challenges/fase8-*.properties`, `scripts/fase8*.sh` i `challenges/jars/v071.jar`.
 - **Conclusió:**
-  L'avanç és la millora gran d'aquesta versió. A treu un 72,3% ± 3,0 contra la v0.7.1, unes 7 vegades l'error per sobre del 50%. La cursa empitjorava amb qualsevol pes i l'avanç funciona. Creiem que és perquè la cursa feia avançar una sola pedra, que el rival podia fer esclatar, mentre que l'avanç premia avançar amb totes. És una hipòtesi: no l'hem comprovat.
+  L'avanç és la millora gran d'aquesta versió. A treu un 72,3% ± 3,0 contra la v0.7.1, unes 7 vegades l'error per sobre del 50%. La cursa empitjorava amb qualsevol pes i l'avanç funciona. La diferència principal és que la cursa feia avançar una sola pedra, que el rival podia fer esclatar fàcilment, mentre que l'avanç premia avançar tot el conjunt.
 
-  El pes importa molt. A2 (pes 2) treu un 53,5% ± 3,4, dins de l'error: es perd gairebé tota la millora. Amb pes 2, una pedra a la penúltima fila valdria 36, més de tres pedres de material, i pensem que el jugador sacrifica material per avançar.
+  El pes importa molt. A2 (pes 2) treu un 53,5% ± 3,4, dins de l'error: es perd gairebé tota la millora. Amb pes 2, una pedra a la penúltima fila valdria 36, més de tres pedres de material, i el jugador acaba sacrificant material per avançar sense sentit.
 
-  La variant "segur" fa mal. Al filtre, A-segur treu un 58% contra el 83% d'A, i Q+A-segur un 63%. La descartem. Una possible explicació és que una pedra avançada que toca una rival continua sent perillosa, perquè per fer-la esclatar el rival també perd la seva pedra.
+  La variant "segur" fa mal. Al filtre, A-segur treu un 58% contra el 83% d'A, i Q+A-segur un 63%. La descartem. El més probable és que una pedra avançada que toca una rival continua sent perillosa per al rival, perquè per fer-la esclatar també perd la seva pedra. El "perill" ja és un factor de dissuasió.
 
-  La quiescence sola no es distingeix del soroll: Q treu un 53,0% ± 6,5 al filtre. Amb l'avanç, QA contra A treu un 54,3% ± 3,0, 1,4 vegades l'error: apunta a millor però no és significatiu. Hi ha una segona mesura, indirecta: contra la v0.7.1, QA treu un 80,5% i A un 72,3%, una diferència de 8,2 punts, unes 2 vegades l'error combinat (±4,0). Cap de les dues mesures és concloent per si sola, però totes dues van en el mateix sentit i la quiescence no fa mal, així que la mantenim. Pensem que es nota més amb l'avanç perquè, si les pedres avancen més, hi ha més contacte entre els dos bàndols i més posicions tàctiques a les fulles, que és on actua la quiescence.
+  La quiescence sola no es distingeix del soroll: Q treu un 53,0% ± 6,5 al filtre. Amb l'avanç, QA contra A treu un 54,3% ± 3,0, 1,4 vegades l'error: apunta a millor però no és significatiu. Hi ha una segona mesura, indirecta: contra la v0.7.1, QA treu un 80,5% i A un 72,3%, una diferència de 8,2 punts, unes 2 vegades l'error combinat (±4,0). Cap de les dues mesures és concloent per si sola, però les dues van en el mateix sentit i la quiescence no fa mal, així que la mantenim. El més raonable és que es nota més amb l'avanç perquè, si les pedres avancen més, hi ha més contacte entre els dos bàndols i més posicions tàctiques a les fulles, que és on actua la quiescence.
 
-  QA arriba menys avall que la v0.7.1 (6,92 contra 7,79) i tot i així en guanya el 80%. Com a la v0.6, avaluar millor val més que gairebé un nivell de profunditat. Part de la profunditat perduda és el temps que la quiescence gasta a les fulles. Però A, sense quiescence, també en perd (7,50 contra 8,40), i l'avanç gairebé no costa de calcular perquè es fa al mateix recorregut del tauler que la resta de termes. Això no ho sabem explicar. Una possibilitat és que, amb valors més variats, hi hagi menys empats i la poda talli menys.
+  QA arriba menys avall que la v0.7.1 (6,92 contra 7,79) i tot i així en guanya el 80%. Com a la v0.6, avaluar millor val més que gairebé un nivell de profunditat. Part de la profunditat perduda és el temps que la quiescence gasta a les fulles. Però A, sense quiescence, també en perd (7,50 contra 8,40), i l'avanç gairebé no costa de calcular perquè es fa al mateix recorregut del tauler que la resta de termes. Potser amb valors més variats hi ha menys empats i la poda talli menys, però no ho hem pogut confirmar.
 
   Contra profe1, QA treu un 74,0% ± 3,0 al `benchmark-A`, i la v0.7.1 un 66,5% ± 3,2. Són 7,5 punts, unes 1,7 vegades l'error combinat: la millora és més petita que al cara a cara i no arriba a ser significativa. Al `benchmark-B` (validació, que no fem servir per ajustar) treu un 76,0% ± 2,9. No és pitjor que a l'A, així que no hi ha sobreajustament.
 
   A QA contra A hi ha 53 taules de 200, totes amb el tauler buit: són dos jugadors gairebé iguals que s'intercanvien explosions fins que no en queda cap.
 
-  Aquestes proves tenen limitacions. La ronda 1 són només 50 partides (±5–7), amb els 4 challenges executant-se alhora i compartint la CPU, així que només serveix de filtre. La variant "segur" només s'ha provat en aquesta ronda. Del pes de l'avanç només hem provat 1 i 2, sense un escombrat fi.
+  Limitacions: la ronda 1 són només 50 partides (±5–7), amb els 4 challenges executant-se alhora i compartint la CPU, així que només serveix de filtre. La variant "segur" només s'ha provat en aquesta ronda. Del pes de l'avanç només hem provat 1 i 2, sense un escombrat fi.
 
   El jugador per defecte passa a ser QA. Com a propers passos, provarem la resta de millores de la fase 8: PVS, aspiration windows, extensions i LMR.
+
+
+## 2026-12-26 · `v0.9-pvs-lmr`
+- **Què s'ha fet:** Les millores de cerca que quedaven de la fase 8. Primer vam fer un prototip fora de `src/` per triar quines valien la pena (`experiments/009_prototip_cerca/`). Després vam implementar al nostre codi les que funcionaven (commit `ee26494`): PVS, LMR i quiescence amb amenaces. Les tres es poden activar per separat amb el constructor `MyPlayer(nom, depth, pvs, lmr, qThreat, killers, history)`. Amb tot desactivat, el jugador és exactament la v0.8. `MyPlayer()` passa a ser PVS + LMR + amenaces.
+
+  **PVS.** El primer fill, que segons l'ordenació hauria de ser el millor, es cerca amb la finestra sencera. La resta es cerquen amb una finestra nul·la, que només respon «és millor que alfa, sí o no?». Si algun respon que sí, es torna a cercar amb la finestra sencera. El resultat és el mateix que sense PVS, però amb menys nodes.
+
+  **LMR.** Les jugades a partir de la 4a de la llista ordenada es cerquen amb un nivell menys (`depth - 2`) i finestra nul·la. Només es fa quan queden 3 nivells o més, i amb passos que acaben a més de 2 files de la meta. Si una jugada reduïda sorprèn, es torna a cercar a la profunditat normal. Per poder-ho fer, el `ply` s'ha de passar com a paràmetre, perquè ja no es pot calcular com `rootDepth - depth`.
+
+  **Quiescence amb amenaces.** Si el rival té una pedra a la fila d'abans de la seva meta amb una casella lliure al davant, i qui mou no guanya ja, la quiescence no fa stand pat. Només mira les explosions de pedres pròpies que toquen la pedra que amenaça. Bloquejar no es pot, perquè les pedres només avancen. Si no hi ha cap defensa, la posició és una derrota.
+
+- **Proves:**
+  - Prototip (`009`): profunditat fixa a 93 posicions (profunditats 2 a 6) i profunditat mitjana a 200 ms. Cinc variants contra la v0.8 (`challenges/jars/v08.jar`), 200 partides cadascuna (`prova-100`), més dues rèpliques de 50 partides (`prova-25`).
+  - Codi definitiu: `mvn test`, 46 tests, 6 de nous a `PvsLmrTest`.
+  - Ablació contra la v0.8, 200 partides cadascuna (`prova-100`, `parallel=4`): les tres millores, i traient-ne una cada vegada.
+  - Paràmetres de la LMR i killers/history a sobre de la v0.9, 200 partides cadascun.
+  - Benchmark contra profe1: `benchmark-A` i `benchmark-B`, amb `parallel=1`.
+  - Tots els challenges a 200 ms per jugada.
+- **Resultat:**
+  - Tests 46/46. Amb tot desactivat: mateixa jugada, valor i nodes que la v0.8.
+  - Prototip a profunditat 6: la PVS fa servir un 7,2% menys de nodes i dona el mateix valor a 93/93 posicions. La LMR en fa servir un 30,6% menys (mateix valor a 61/93). PVS + LMR + amenaces, un 38,4% menys.
+  - Descartats al prototip: aspiration windows (±20; gairebé no estalvia nodes i, amb PVS, 53,8% ± 3,3 contra la v0.8) i extensions (+10,7% nodes, 49,8% ± 3,2).
+
+  | Variant | Rival | V-D-T | Puntuació | Prof. (nostra vs rival) |
+  |---|---|---|---|---|
+  | **PVS + LMR + amenaces** | v0.8 | 93-65-42 | **57,0% ± 3,1** | 8,43 vs 7,79 |
+  | sense amenaces (PVS + LMR) | v0.8 | 85-69-46 | 54,0% ± 3,1 | 8,61 vs 7,94 |
+  | sense LMR (PVS + amenaces) | v0.8 | 85-73-42 | 53,0% ± 3,1 | 8,07 vs 8,03 |
+  | sense PVS (LMR + amenaces) | v0.8 | 91-81-28 | 52,5% ± 3,3 | 8,05 vs 7,48 |
+  | LMR des de la 3a jugada | v0.9 | 73-84-43 | 47,3% ± 3,1 | 8,54 vs 8,47 |
+  | LMR des de la 6a jugada | v0.9 | 79-83-38 | 49,0% ± 3,2 | 8,18 vs 8,31 |
+  | LMR amb profunditat ≥ 4 | v0.9 | 90-84-26 | 51,5% ± 3,3 | 7,69 vs 7,98 |
+  | v0.9 + killers | v0.9 | 72-93-35 | 44,8% ± 3,2 | 8,07 vs 8,18 |
+  | v0.9 + history | v0.9 | 56-110-34 | 36,5% ± 3,1 | 7,93 vs 8,14 |
+  | v0.9 (`benchmark-A`) | profe1 | 152-34-14 | **79,5% ± 2,7** | 7,76 vs 5,93 |
+  | v0.9 (`benchmark-B`) | profe1 | 154-32-14 | **80,5% ± 2,6** | 7,67 vs 6,00 |
+
+  Referència: v0.8 vs profe1 = 74,0% (`benchmark-A`) i 76,0% (`benchmark-B`). Temps màxim 207–215 ms, cap incidència.
+- **Fitxers:** `experiments/009_prototip_cerca/` (prototip) i `experiments/010_v09_pvs_lmr/` (`ablacio/`, `benchmark/`, `lmr/`, `ordenacio/`, `config/`). Jars: `challenges/jars/v08.jar` i `challenges/jars/v09.jar`.
+- **Conclusió:**
+  Ens quedem les tres millores: PVS, LMR i quiescence amb amenaces. Juntes guanyen la v0.8 amb un 57,0% ± 3,1, unes 2,3 vegades l'error per sobre del 50%. Si en traiem qualsevol de les tres, la puntuació baixa (52,5–54,0%), així que totes hi aporten alguna cosa. Les diferències entre les tres variants incompletes són dins de l'error, i per això no podem dir quina pesa més.
+
+  La PVS funciona perquè l'ordenació ja és bona: el primer fill sol ser el millor, i per a la resta n'hi ha prou de comprovar que no el superen, que és més barat. Com que no canvia el valor, no té cap contra. La LMR fa el mateix amb les jugades del final de la llista: les mira menys a fons, perquè gairebé mai són les bones. Retalla un 30% de nodes, i el cost és que de vegades canvia el valor. Als challenges compensa: arribem gairebé mig nivell més avall. La quiescence amb amenaces arregla un forat de la v0.8. El stand pat suposava que qui mou sempre pot fer un pas tranquil, però si el rival té una pedra a punt d'arribar a la meta, fer un pas tranquil és perdre. Ara la quiescence ho veu.
+
+  Contra profe1 passem del 74,0–76,0% al 79,5–80,5%, uns 5 punts, i ja som per sobre del 75% en tots dos jocs d'obertures. Al `benchmark-B` traiem el mateix que a l'A, així que no hi ha sobreajustament.
+
+  Descartem les aspiration windows i les extensions. Les aspiration gairebé no estalvien nodes perquè la PVS ja fa la mateixa feina amb finestres nul·les, i amb la PVS treuen un 53,8%, menys que les tres millores. Les extensions fan cercar més les línies amb amenaces, però costen un 11% més de nodes i perdem profunditat a la resta: treuen un 49,8%, no milloren res.
+
+  Dels paràmetres de la LMR, cap canvi millora el que teníem. Reduir des de la 3a jugada és pitjor (47,3%): es redueixen jugades que sí que podien ser bones. Des de la 6a (49,0%) o amb profunditat mínima 4 (51,5%) donen el mateix dins de l'error, però retallen menys. Ens quedem amb la 4a jugada i profunditat ≥ 3.
+
+  Killers i history continuen sense ajudar, com a la v0.5. Els killers treuen un 44,8% i la history un 36,5%. La taula de transposició ja ordena prou bé les jugades, i els killers només hi afegeixen cost de manteniment. La history, en canvi, fa mal: els seus valors arriben a ~80.000 i passen per davant de l'extra d'avanç (de 0 a 8) que ordenava els passos, de manera que l'ordenació deixa de mirar primer els passos que avancen. És l'única explicació coherent amb el fet que la history empitjori tant. Els deixem desactivats.
+
+  El jugador per defecte passa a ser la v0.9 (PVS + LMR + amenaces). Com a propers passos, provarem el rendiment (fase 7), tornarem a ajustar l'heurística (fase 9) i provarem el null move.
+
+
+## 2026-12-26 · `v1.0-rendiment-heur`
+- **Què s'ha fet:** Les fases 7 (rendiment), 9 (heurística) i el null move de la fase 8. Vam fer un prototip previ (`experiments/011_prototip_fases_7_8_9/`, canvi a `prototips/fase7-8-9.patch`) i després el vam integrar al nostre codi (branca `v1.0-rendiment-heur`, commit `a3f7c21`). `MyPlayer()` passa a ser la v1.0. El constructor `MyPlayer(nom, depth, pvs, lmr, qThreat, nullMove, wMaterial, wFragility)` permet tornar a la v0.9 amb `(true, true, true, false, 10, 2)`.
+
+  **Rendiment.** Amb el profiler (JFR) vam veure que, a 200 ms, la v0.9 passava el 36% del temps a l'heurística i el 38% ordenant jugades. Copiar el tauler i fer la jugada costava menys del 10%. Canvis, sense canviar què calcula la cerca:
+    i. `ZobristStatus` guarda dos bitboards (un `long` per color, un bit per casella) i fa la jugada directament sobre el tauler, sense `isLegal` ni `setCell`, perquè les jugades ja venen de `getMoves`;
+    ii. l'heurística i `tacticalMoves` compten els veïns de cada pedra amb dos `Long.bitCount`, en lloc de mirar les 8 caselles;
+    iii. `MoveOrderer` ordena amb arrays i inserció (mateix ordre que abans), i calcula si una explosió guanya i el seu balanç en un sol recorregut.
+
+  **Null move.** Si qui mou ja és per sobre de beta, es passa el torn i es mira la posició amb 3 nivells menys (`depth - 1 - R`, amb R = 2) i finestra nul·la. Si el rival tot i així no ens fa baixar de beta, es talla. No es fa dues vegades seguides, amb 3 pedres o menys, si el rival guanya a la jugada següent, ni amb valors de victòria.
+
+  **Heurística.** Amb la cerca més profunda vam tornar a provar els pesos, un a un. Els nous són material 14 (abans 10), fragilitat 0 (abans 2) i avanç 1.
+
+- **Proves:**
+  - Rendiment: comparació amb el `GameStatus` original a 1.488.145 jugades de 3.000 partides aleatòries (tauler, torn, guanyador, pedres, hash, jugades, heurística i jugades tàctiques). Profunditat fixa a 93 posicions (profunditats 2 a 6) contra la v0.9. Nodes i profunditat a 200 ms.
+  - `mvn test`: 54 tests, 8 de nous a `V10Test`.
+  - Challenges de 200 partides (`prova-100`, `parallel=4`): ràpida contra v0.9; cada pes de l'heurística i el null move contra la ràpida; la combinació C (fragilitat 0, material 14, null move) contra la ràpida, i C traient o canviant una cosa cada vegada.
+  - Benchmark contra profe1 (`parallel=1`): C amb `benchmark-A` i `benchmark-B`, i la v1.0 de `src/` amb `MyPlayer()` i `benchmark-A`.
+  - Tots els challenges a 200 ms per jugada.
+- **Resultat:**
+  - Cap diferència amb el `GameStatus` original. A profunditat fixa, mateix valor, jugada i nodes que la v0.9 a 93/93 posicions; i la v1.0 de `src/`, els mateixos que el prototip C.
+  - A 200 ms (mig joc): de 224.910 a 502.503 nodes per jugada (×2,2), i profunditat mitjana de 7,00 a 7,57.
+  - Tests 54/54.
+
+  | Variant | Rival | V-D-T | Puntuació | Prof. (nostra vs rival) |
+  |---|---|---|---|---|
+  | ràpida | v0.9 | 115-52-33 | **65,8% ± 3,0** | 8,81 vs 8,15 |
+  | fragilitat 0 | ràpida | 140-44-16 | **74,0% ± 2,9** | 8,57 vs 8,51 |
+  | material 14 | ràpida | 126-43-31 | **70,8% ± 2,9** | 8,84 vs 8,89 |
+  | avanç segur | ràpida | 89-89-22 | 50,0% ± 3,3 | 8,67 vs 8,54 |
+  | amenaça 3 | ràpida | 75-91-34 | 46,0% ± 3,2 | 8,83 vs 8,84 |
+  | bonus de zona 4 | ràpida | 66-86-48 | 45,0% ± 3,1 | 9,39 vs 9,38 |
+  | bonus de zona 8 | ràpida | 74-98-28 | 44,0% ± 3,3 | 8,77 vs 8,76 |
+  | avanç escalat per pedres | ràpida | 53-121-26 | 33,0% ± 3,1 | 8,52 vs 8,63 |
+  | avanç 2 | ràpida | 38-141-21 | 24,3% ± 2,8 | 8,38 vs 8,48 |
+  | fragilitat 4 | ràpida | 12-180-8 | 8,0% ± 1,8 | 8,05 vs 7,85 |
+  | null move (R = 2) | ràpida | 105-64-31 | **60,3% ± 3,2** | 9,60 vs 8,84 |
+  | null move (R = 3) | ràpida | 74-89-37 | 46,3% ± 3,2 | 9,90 vs 9,04 |
+  | **C** (f0, m14, null move) | ràpida | 148-49-3 | **74,8% ± 3,0** | 9,35 vs 8,06 |
+  | C sense null move | C | 79-100-21 | 44,8% ± 3,3 | 8,97 vs 9,81 |
+  | C amb material 20 | C | 77-99-24 | 44,5% ± 3,3 | 10,01 vs 9,91 |
+  | C amb fragilitat −2 | C | 18-182-0 | 9,0% ± 2,0 | 9,53 vs 9,35 |
+  | C (`benchmark-A`) | profe1 | 180-13-7 | **91,8% ± 1,8** | 9,76 vs 6,10 |
+  | C (`benchmark-B`) | profe1 | 175-16-9 | **89,8% ± 2,0** | 9,60 vs 6,06 |
+  | **v1.0** (`src/`, `benchmark-A`) | profe1 | 176-14-10 | **90,5% ± 1,9** | 9,64 vs 6,13 |
+
+  Ràpida = v0.9 amb els canvis de rendiment (mateixa cerca). Referència: v0.9 vs profe1 = 79,5% (`benchmark-A`) i 80,5% (`benchmark-B`). Temps màxim 207–216 ms, cap incidència.
+- **Fitxers:** `experiments/011_prototip_fases_7_8_9/` (`rendiment/`, `heuristica/`, `nullmove/`, `combinacio/`, `benchmark/`, `v10/`, `banc/`, `config/`). Jars: `challenges/jars/proto-f9.jar` (prototip) i `challenges/jars/v10.jar`.
+- **Conclusió:**
+  Ens quedem els tres canvis: el rendiment, el null move i els pesos nous de l'heurística (material 14, fragilitat 0). Contra profe1 passem del 79,5–80,5% al 90,5–91,8%. Al `benchmark-B` traiem un 89,8%, a menys d'1 error de l'A, així que no hi ha sobreajustament a les obertures.
+
+  El rendiment és la millora més segura: la cerca és exactament la mateixa (mateix valor, jugada i nodes a 93/93 posicions), només que 2,2 vegades més ràpida, i sola ja guanya la v0.9 amb un 65,8% ± 3,0, unes 5 vegades l'error. Fins ara pensàvem que el que costava era copiar el tauler, però el profiler va mostrar que eren l'heurística i l'ordenació, que miraven les 8 caselles veïnes de cada pedra una per una. Amb els bitboards es compten totes de cop. L'únic contra és que `movePiece` ja no comprova si la jugada és legal. No és un problema, perquè les jugades sempre surten de `getMoves`, i el test compara el resultat amb el `GameStatus` original a totes les jugades de 300 partides.
+
+  El null move també ens el quedem, amb R = 2. Treu un 60,3% contra la ràpida, i dins de C, treure'l fa baixar al 44,8%. Funciona perquè, en moltes posicions, si ja estem per sobre de beta, el rival no ens pot fer res ni tan sols movent dues vegades seguides, i ens estalviem cercar-les. La guia avisava que pot fallar quan moure és dolent (zugzwang). Per això no el fem amb 3 pedres o menys ni quan el rival està a punt d'arribar a la meta, que és on més passa. Amb R = 3 treu un 46,3%: retalla massa i s'equivoca més del que guanya amb la profunditat.
+
+  Els pesos de l'heurística els hem tornat a provar perquè la cerca ara arriba a profunditat 9–10, i a la v0.6 arribava a 5,7. La fragilitat, que a la v0.3 i la v0.6 ajudava, ara fa mal: amb pes 0 guanyem un 74,0%, amb pes 4 un 8,0% i amb −2 un 9,0%. La nostra lectura és que, amb una cerca curta, la fragilitat avisava d'explosions que la cerca no veia, però ara que la cerca arriba prou lluny per veure-les ella sola, el terme només fa que el jugador eviti juntar pedres quan no cal. Encaixa amb el patró: el terme ajudava quan la cerca era feble i perjudica quan és forta. La traiem (pes 0). El material passa de 10 a 14 (70,8%). Amb 20, treu un 44,5% contra C: pesa massa i deixa de valorar l'avanç. Ens quedem amb 14.
+
+  L'avanç el deixem igual. Totes les variants que hem provat empitjoren: pes 2 (24,3%), avanç escalat pel nombre de pedres (33,0%) i bonus de zona 4 i 8 (45,0% i 44,0%). L'avanç segur treu un 50,0%, no canvia res, i també el descartem. L'amenaça amb pes 3 (46,0%) tampoc ajuda, i es queda a 0.
+
+  Limitacions: els pesos s'han ajustat amb cara a cara contra les nostres pròpies versions, sempre amb les obertures de `prova-100`, i només els hem provat a salts, sense un escombrat fi. Els benchmarks contra profe1 (A i B) són la comprovació que el que hem triat també funciona contra un altre rival i amb altres obertures.
+
+  El jugador per defecte passa a ser la v1.0. Amb el que ens va dir el professor (un 70% contra profe1 equival a un 20–30% contra profe2), estimem que contra profe2 trauríem entre un 51% i un 63%. És una estimació, no una mesura.

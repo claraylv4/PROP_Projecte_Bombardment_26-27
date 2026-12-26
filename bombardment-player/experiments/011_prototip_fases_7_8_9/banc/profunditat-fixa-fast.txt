@@ -1,0 +1,9 @@
+Posicions: 93
+prof 3 | cls:true,true,true,false,false | nodes        833 |     0.9 ms
+prof 3 | cls:true,true,true,false,false | nodes        833 (  +0.0%) |     1.2 ms ( +26.7%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 4 | cls:true,true,true,false,false | nodes      2,092 |     2.5 ms
+prof 4 | cls:true,true,true,false,false | nodes      2,092 (  +0.0%) |     1.5 ms ( -40.3%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 5 | cls:true,true,true,false,false | nodes      9,511 |     5.7 ms
+prof 5 | cls:true,true,true,false,false | nodes      9,511 (  +0.0%) |     5.0 ms ( -12.2%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 6 | cls:true,true,true,false,false | nodes     32,158 |    22.1 ms
+prof 6 | cls:true,true,true,false,false | nodes     32,158 (  +0.0%) |    18.5 ms ( -16.5%) | mateix valor 93/93 | mateixa jugada 93/93
