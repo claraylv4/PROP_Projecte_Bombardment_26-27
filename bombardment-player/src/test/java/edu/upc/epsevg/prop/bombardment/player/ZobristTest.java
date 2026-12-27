@@ -14,8 +14,8 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests del hash Zobrist ({@link ZobristStatus}). La idea principal: el hash incremental (actualitzat a
- * setCell i movePiece) ha de ser sempre igual al hash calculat des de zero sobre la mateixa posició.
+ * Tests de {@link ZobristStatus}: el hash actualitzat jugada a jugada ha de coincidir sempre amb el calculat des de
+ * zero, posicions iguals han de tenir el mateix hash i posicions diferents, hashos diferents.
  */
 class ZobristTest {
 

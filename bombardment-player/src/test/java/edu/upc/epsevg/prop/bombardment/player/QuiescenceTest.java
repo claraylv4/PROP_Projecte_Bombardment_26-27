@@ -10,8 +10,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests de la quiescence (v0.8). FEN: files de dalt (8) a baix (1), W = blanques (pugen), B = negres.
- * Coordenades: x = columna (a = 0), y = fila (1 = 0).
+ * Tests de la quiescence i de les jugades tàctiques que mira. Els FEN van de la fila 8 a la 1, amb W = blanques
+ * (pugen) i B = negres. Coordenades: x = columna (a = 0), y = fila (1 = 0).
  */
 class QuiescenceTest {
 

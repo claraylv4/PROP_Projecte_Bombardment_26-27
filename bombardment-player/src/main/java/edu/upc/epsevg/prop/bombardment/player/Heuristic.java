@@ -4,62 +4,50 @@ import edu.upc.epsevg.prop.bombardment.GameStatus;
 import edu.upc.epsevg.prop.bombardment.PlayerType;
 
 /**
- * Heurística: suma ponderada de 5 termes, tots calculats com "el que tinc jo menys el que té el rival".
+ * Avalua una posició des del punt de vista d'un jugador amb una suma ponderada de cinc termes, cadascun calculat
+ * com "el que tinc jo menys el que té el rival". Un pes 0 desactiva el terme.
  *
- * <ol>
- * <li><b>Material proporcional</b>: (meves - seves) / (meves + seves). Amb avantatge, un intercanvi 1x1
- * fa pujar el valor (8-7 → 7-6), i en desavantatge el fa baixar. Així la cerca busca sola els
- * intercanvis quan anem per davant i els evita (i corre) quan anem per darrere.</li>
- * <li><b>Amenaça d'explosió</b>: la millor {@code explosionBalance} positiva de cada bàndol. Recull el patró
- * "intrús contra un bloc" (les explosions 3x1 que van decidir les partides). Qui mou la compta sencera
- * (la pot fer ara); l'altre, a la meitat (el que mou encara hi pot respondre).</li>
- * <li><b>Fragilitat</b>: parelles de pedres pròpies que es toquen. Una pedra enganxada no pot esclatar
- * sense endur-se'n una de pròpia, i un sol intrús les amenaça totes dues.</li>
- * <li><b>Cursa</b>: jugades que falten a la pedra més avançada de cada bàndol, comptant qui mou.
- * Pesa més com menys pedres queden (als finals mana la cursa).</li>
- * <li><b>Avanç</b> (v0.8): files avançades des de la fila de sortida, sumades per a TOTES les pedres (no només la
- * més avançada, que és el que fallava a la cursa), més un bonus a les dues files abans de la meta, allà una pedra val
- * 100, una fila 10 i el bonus 60 i 120. Passat a la nostra escala (una pedra = 10): 1 per fila, bonus 6 i 12.
- * Amb {@code safeAdvance} el bonus només compta si cap pedra rival toca la pedra: una pedra
- * avançada que el rival pot fer esclatar no és una amenaça de debò.</li>
- * </ol>
+ * <p>El material compara el nombre de pedres de cada bàndol en proporció a les que queden, de manera que la mateixa
+ * diferència val més com menys pedres hi ha. L'amenaça és el millor balanç d'explosió de cada bàndol, i compta el
+ * doble per a qui mou. La fragilitat penalitza les parelles de pedres pròpies que es toquen. La cursa compara les
+ * jugades que falten a la pedra més avançada de cada bàndol per arribar a la meta. L'avanç suma les files avançades
+ * de totes les pedres, amb un bonus a les dues files abans de la meta.
  *
- * <p>Escala: amb el tauler ple, 1 pedra de diferència val {@code wMaterial} punts. El material i les
- * amenaces es multipliquen per {@code REF / total} perquè una pedra val més com menys en queden.
+ * <p>Amb el tauler ple, una pedra de diferència val {@code wMaterial} punts.
  */
 public class Heuristic {
 
-    /** Nombre de pedres de referència (posició inicial 8x8: 32). Només fixa l'escala. */
+    /** Nombre de pedres de la posició inicial 8x8: fixa l'escala del material i de l'amenaça. */
     private static final int REF = 32;
-    /** Límit del marge de cursa: més enllà, la cursa ja està decidida i no cal que el valor creixi. */
+    /** Valor màxim del marge de la cursa. */
     private static final int RACE_CAP = 5;
-    /** Bonus d'avanç per fila dins de la zona final (les dues files abans de la meta): 6, després 12. */
+    /** Bonus d'avanç de la zona final: aquest valor a la primera de les dues files i el doble a la segona. */
     private static final int ADVANCE_ZONE_BONUS = 6;
-
-    /** v1.0: bitboard dels veïns (sense la casella mateixa) de cada casella del 8x8 (bit y * 8 + x). */
+    /** Bitboard de les caselles veïnes de cada casella del tauler 8x8. */
     private static final long[] NEIGH = new long[64];
 
     static {
         for (int y = 0; y < 8; y++) {
             for (int x = 0; x < 8; x++) {
-                long m = 0;
+                long veins = 0;
                 for (int yy = Math.max(0, y - 1); yy <= Math.min(7, y + 1); yy++) {
                     for (int xx = Math.max(0, x - 1); xx <= Math.min(7, x + 1); xx++) {
                         if (xx != x || yy != y) {
-                            m |= 1L << (yy * 8 + xx);
+                            veins |= 1L << (yy * 8 + xx);
                         }
                     }
                 }
-                NEIGH[y * 8 + x] = m;
+                NEIGH[y * 8 + x] = veins;
             }
         }
     }
 
-    /** Veïns de la casella sq del 8x8 (també per a {@code MyPlayer.tacticalMoves}). */
-    static long neighbours(int sq) {
-        return NEIGH[sq];
+    /** Retorna el bitboard de les caselles veïnes de la casella {@code square} d'un tauler 8x8, sense la mateixa casella. */
+    static long neighbours(int square) {
+        return NEIGH[square];
     }
 
+    // Pes de cada terme (0 = desactivat). Amb safeAdvance, el bonus de la zona final no compta si el rival toca la pedra.
     private final int wMaterial;
     private final int wThreat;
     private final int wFragility;
@@ -67,30 +55,25 @@ public class Heuristic {
     private final int wAdvance;
     private final boolean safeAdvance;
 
-    /**
-     * Pesos per defecte (10, 0, 2, 0): material i fragilitat; amenaça i cursa desactivades.
-     * Triats amb les ablacions contra profe1 (prova-50, 100 partides per variant; vegeu doc/registre.md):
-     * <ul>
-     * <li>v0.3 (sense ordenació): per defecte 31,5%; només material 29,0%; + amenaça (8) 26,0%; + cursa (20) 15,0%.</li>
-     * <li>v0.6 (amb l'ordenació de la v0.4): per defecte 54,5%; només material 33,5%; + amenaça (8) 46,0%;
-     * + amenaça (3) 55,5%; + cursa (5) 37,0%.</li>
-     * </ul>
-     */
+    /** Crea l'heurística amb els pesos per defecte: material 10 i fragilitat 2, sense amenaça, cursa ni avanç. */
     public Heuristic() {
         this(0, false);
     }
 
-    /** Pesos per defecte (10, 0, 2, 0) més el terme d'avanç (v0.8). {@code wAdvance} = 0: sense avanç. */
+    /**
+     * Crea l'heurística amb els pesos per defecte (material 10 i fragilitat 2) i el terme d'avanç amb pes
+     * {@code wAdvance}. Amb {@code safeAdvance}, el bonus de la zona final no compta per a les pedres que toca el rival.
+     */
     public Heuristic(int wAdvance, boolean safeAdvance) {
         this(10, 0, 2, 0, wAdvance, safeAdvance);
     }
 
-    /** Pes 0 = terme desactivat (per a l'ablació). Sense avanç. */
+    /** Crea l'heurística amb els pesos de material, amenaça, fragilitat i cursa indicats, sense avanç. Pes 0 = terme desactivat. */
     public Heuristic(int wMaterial, int wThreat, int wFragility, int wRace) {
         this(wMaterial, wThreat, wFragility, wRace, 0, false);
     }
 
-    /** Tots els pesos. Pes 0 = terme desactivat. */
+    /** Crea l'heurística amb tots els pesos indicats. Pes 0 = terme desactivat. */
     public Heuristic(int wMaterial, int wThreat, int wFragility, int wRace, int wAdvance, boolean safeAdvance) {
         this.wMaterial = wMaterial;
         this.wThreat = wThreat;
@@ -100,143 +83,193 @@ public class Heuristic {
         this.safeAdvance = safeAdvance;
     }
 
-    /** Valor de la posició des del punt de vista de {@code p}. Positiu = bo per a {@code p}. */
+    /**
+     * Retorna el valor de la posició {@code s} des del punt de vista del jugador {@code p}: la suma ponderada dels
+     * cinc termes, positiva si la posició és bona per a {@code p}. Si la partida s'ha acabat, retorna WIN, -WIN o 0.
+     */
     public int evaluate(GameStatus s, PlayerType p) {
         if (s.isGameOver()) {
-            PlayerType w = s.getWinner();
-            return w == null ? 0 : (w == p ? MyPlayer.WIN : -MyPlayer.WIN);
+            PlayerType winner = s.getWinner();
+            if (winner == null) {
+                return 0;
+            } else if (winner == p) {
+                return MyPlayer.WIN;
+            } else {
+                return -MyPlayer.WIN;
+            }
         }
         int n = s.getSize();
-        int me = p.getColor();
+        int colorJo = p.getColor();
         boolean pMoves = s.getCurrentPlayer() == p;
 
-        // Un sol recorregut del tauler per a tots els termes.
-        int mine = 0, theirs = 0;
-        int pairsMine = 0, pairsTheirs = 0;
-        int bestBalMine = 0, bestBalTheirs = 0;   // només balanços positius: un de negatiu no amenaça res
-        int distMine = Integer.MAX_VALUE, distTheirs = Integer.MAX_VALUE;
-        int advMine = 0, advTheirs = 0;
-        int goalMine = s.getGoalRow(p), goalTheirs = s.getGoalRow(p.opposite());
+        int pedresMine = 0, pedresRival = 0;
+        int pairsMine = 0, pairsRival = 0;
+        int bestBalanceMine = 0, bestBalanceRival = 0;   // un balanç de negatiu no amenaça res
+        int distMine = Integer.MAX_VALUE, distRival = Integer.MAX_VALUE;
+        int advanceMine = 0, advanceRival = 0;
+        int goalMine = s.getGoalRow(p), goalRival = s.getGoalRow(p.opposite());
 
-        // v1.0: amb bitboards (8x8), els veïns de cada pedra es compten amb dos bitCount; si no, amb l'array.
         if (n == 8 && s instanceof ZobristStatus) {
             ZobristStatus z = (ZobristStatus) s;
-            long mineBB = me == 1 ? z.bb1 : z.bb2;
-            long theirBB = me == 1 ? z.bb2 : z.bb1;
-            for (long b = mineBB; b != 0; b &= b - 1) {
-                int sq = Long.numberOfTrailingZeros(b);
-                long nb = NEIGH[sq];
-                int own = Long.bitCount(nb & mineBB);
-                int opp = Long.bitCount(nb & theirBB);
-                int dist = Math.abs(goalMine - (sq >>> 3));
-                mine++;
-                pairsMine += own;
-                bestBalMine = Math.max(bestBalMine, opp - own - 1);
+            long myBits;
+            long bitsRival;
+            if (colorJo == 1) {
+                myBits = z.bboard1;
+                bitsRival = z.bboard2;
+            } else {
+                myBits = z.bboard2;
+                bitsRival = z.bboard1;
+            }
+            for (long b = myBits; b != 0; b &= b - 1) {
+                int square = Long.numberOfTrailingZeros(b);
+                long veins = NEIGH[square];
+                int sameColor = Long.bitCount(veins & myBits);
+                int otherColor = Long.bitCount(veins & bitsRival);
+                int dist = Math.abs(goalMine - (square >>> 3));
+                pedresMine++;
+                pairsMine += sameColor;
+                bestBalanceMine = Math.max(bestBalanceMine, otherColor - sameColor - 1);
                 distMine = Math.min(distMine, dist);
-                advMine += advance(n, dist, opp > 0);
+                advanceMine += advance(n, dist, otherColor > 0);
             }
-            for (long b = theirBB; b != 0; b &= b - 1) {
-                int sq = Long.numberOfTrailingZeros(b);
-                long nb = NEIGH[sq];
-                int own = Long.bitCount(nb & theirBB);
-                int opp = Long.bitCount(nb & mineBB);
-                int dist = Math.abs(goalTheirs - (sq >>> 3));
-                theirs++;
-                pairsTheirs += own;
-                bestBalTheirs = Math.max(bestBalTheirs, opp - own - 1);
-                distTheirs = Math.min(distTheirs, dist);
-                advTheirs += advance(n, dist, opp > 0);
+            for (long b = bitsRival; b != 0; b &= b - 1) {
+                int square = Long.numberOfTrailingZeros(b);
+                long veins = NEIGH[square];
+                int sameColor = Long.bitCount(veins & bitsRival);
+                int otherColor = Long.bitCount(veins & myBits);
+                int dist = Math.abs(goalRival - (square >>> 3));
+                pedresRival++;
+                pairsRival += sameColor;
+                bestBalanceRival = Math.max(bestBalanceRival, otherColor - sameColor - 1);
+                distRival = Math.min(distRival, dist);
+                advanceRival += advance(n, dist, otherColor > 0);
             }
         } else {
-        byte[] c;
+        byte[] cells;
         if (s instanceof ZobristStatus) {
-            c = ((ZobristStatus) s).cells();
+            cells = ((ZobristStatus) s).cells();
         } else {
-            c = new byte[n * n];
+            cells = new byte[n * n];
             for (int y = 0; y < n; y++) {
                 for (int x = 0; x < n; x++) {
-                    c[y * n + x] = (byte) s.getPos(x, y);
+                    cells[y * n + x] = (byte) s.getPos(x, y);
                 }
             }
         }
         for (int y = 0; y < n; y++) {
-            int y0 = y > 0 ? y - 1 : 0, y1 = y < n - 1 ? y + 1 : n - 1;
-            int row = y * n;
+            int yMin;
+            int yMax;
+            if (y > 0) {
+                yMin = y - 1;
+            } else {
+                yMin = 0;
+            }
+            if (y < n - 1) {
+                yMax = y + 1;
+            } else {
+                yMax = n - 1;
+            }
+            int rowStart = y * n;
             for (int x = 0; x < n; x++) {
-                int v = c[row + x];
-                if (v == 0) {
+                int stone = cells[rowStart + x];
+                if (stone == 0) {
                     continue;
                 }
-                boolean isMine = v == me;
-                int x0 = x > 0 ? x - 1 : 0, x1 = x < n - 1 ? x + 1 : n - 1;
-                int own = 0, opp = 0;
-                for (int yy = y0; yy <= y1; yy++) {
-                    int r = yy * n;
-                    for (int xx = x0; xx <= x1; xx++) {
-                        int u = c[r + xx];
-                        if (u == v) {
-                            own++;
-                        } else if (u != 0) {
-                            opp++;
+                boolean isMine = stone == colorJo;
+                int xMin;
+                int xMax;
+                if (x > 0) {
+                    xMin = x - 1;
+                } else {
+                    xMin = 0;
+                }
+                if (x < n - 1) {
+                    xMax = x + 1;
+                } else {
+                    xMax = n - 1;
+                }
+                int sameColor = 0, otherColor = 0;
+                for (int yy = yMin; yy <= yMax; yy++) {
+                    int neighbourRow = yy * n;
+                    for (int xx = xMin; xx <= xMax; xx++) {
+                        int neighbour = cells[neighbourRow + xx];
+                        if (neighbour == stone) {
+                            sameColor++;
+                        } else if (neighbour != 0) {
+                            otherColor++;
                         }
                     }
                 }
-                own--;
-                int pairs = own;
-                int bal = opp - own - 1;
-                int dist = Math.abs((isMine ? goalMine : goalTheirs) - y);
-                int adv = advance(n, dist, opp > 0);
+                sameColor--;
+                int pairs = sameColor;
+                int balance = otherColor - sameColor - 1;
+                int goal;
                 if (isMine) {
-                    mine++;
-                    pairsMine += pairs;
-                    bestBalMine = Math.max(bestBalMine, bal);
-                    distMine = Math.min(distMine, dist);
-                    advMine += adv;
+                    goal = goalMine;
                 } else {
-                    theirs++;
-                    pairsTheirs += pairs;
-                    bestBalTheirs = Math.max(bestBalTheirs, bal);
-                    distTheirs = Math.min(distTheirs, dist);
-                    advTheirs += adv;
+                    goal = goalRival;
+                }
+                int dist = Math.abs(goal - y);
+                int stoneAdvance = advance(n, dist, otherColor > 0);
+                if (isMine) {
+                    pedresMine++;
+                    pairsMine += pairs;
+                    bestBalanceMine = Math.max(bestBalanceMine, balance);
+                    distMine = Math.min(distMine, dist);
+                    advanceMine += stoneAdvance;
+                } else {
+                    pedresRival++;
+                    pairsRival += pairs;
+                    bestBalanceRival = Math.max(bestBalanceRival, balance);
+                    distRival = Math.min(distRival, dist);
+                    advanceRival += stoneAdvance;
                 }
             }
         }
         }
-        int total = mine + theirs;
+        int total = pedresMine + pedresRival;
 
-        // 1. Material proporcional.
-        int material = wMaterial * (mine - theirs) * REF / total;
+        int material = wMaterial * (pedresMine - pedresRival) * REF / total;
 
-        // 2. Amenaces: qui mou compta x2 i l'altre x1 (= sencera i meitat). Mateixa escala que el material.
-        int threatRaw = pMoves ? 2 * bestBalMine - bestBalTheirs : bestBalMine - 2 * bestBalTheirs;
-        int threat = wThreat * threatRaw * REF / (2 * total);
+        // qui mou compta x2 i l'altre xMax (= sencera i meitat). 
+        int threatDiff;
+        if (pMoves) {
+            threatDiff = 2 * bestBalanceMine - bestBalanceRival;
+        } else {
+            threatDiff = bestBalanceMine - 2 * bestBalanceRival;
+        }
+        int threat = wThreat * threatDiff * REF / (2 * total);
 
-        // 3. Fragilitat.
-        int fragility = -wFragility * (pairsMine - pairsTheirs) / 2;
+        int fragility = -wFragility * (pairsMine - pairsRival) / 2;
 
-        // 4. Cursa. Si mou p, guanya la cursa amb distMine <= distTheirs; si no, necessita distMine < distTheirs.
-        //    margin = 2·(distTheirs - distMine) ± 1: positiu si p guanya la cursa, i antisimètric.
-        int margin = 2 * (distTheirs - distMine) + (pMoves ? 1 : -1);
-        margin = Math.max(-2 * RACE_CAP, Math.min(2 * RACE_CAP, margin));
-        int race = wRace * margin * (REF / 2) / total;
+        // Si mou p, guanya la cursa amb distMine <= distRival; si no, necessita distMine < distRival.
+        // raceMargin = 2·(distRival - distMine) ± 1: positiu si p guanya la cursa, i antisimètric.
+        int turnBias;
+        if (pMoves) {
+            turnBias = 1;
+        } else {
+            turnBias = -1;
+        }
+        int raceMargin = 2 * (distRival - distMine) + turnBias;
+        raceMargin = Math.max(-2 * RACE_CAP, Math.min(2 * RACE_CAP, raceMargin));
+        int race = wRace * raceMargin * (REF / 2) / total;
 
-        // 5. Avanç (sense escalar pel nombre de pedres, com a profe1).
-        int advance = wAdvance * (advMine - advTheirs);
+        int advance = wAdvance * (advanceMine - advanceRival);
 
         return material + threat + fragility + race + advance;
     }
 
     /**
-     * Valor d'avanç d'una pedra a {@code dist} files de la seva meta: les files que ja ha avançat
-     * (r = n - 1 - dist), més el bonus de la zona final si hi és. Taula 8x8 (r = 0..6): 0, 1, 2, 3, 4, 11, 18.
-     * Amb {@code safeAdvance}, una pedra que toca alguna pedra rival ({@code touched}) no rep el bonus.
+     * Retorna el valor d'avanç d'una pedra a {@code dist} files de la seva meta: les files que ha avançat des de la
+     * fila de sortida, més el bonus si és a una de les dues files abans de la meta. Amb {@code safeAdvance}, si la
+     * pedra toca alguna pedra rival ({@code touched}), no rep el bonus.
      */
     private int advance(int n, int dist, boolean touched) {
-        int r = n - 1 - dist;
-        int v = r;
-        if (r >= n - 3 && !(safeAdvance && touched)) {
-            v += ADVANCE_ZONE_BONUS * (r - (n - 4));
+        int rowsAdvanced = n - 1 - dist;
+        int value = rowsAdvanced;
+        if (rowsAdvanced >= n - 3 && !(safeAdvance && touched)) {
+            value += ADVANCE_ZONE_BONUS * (rowsAdvanced - (n - 4));
         }
-        return v;
+        return value;
     }
 }

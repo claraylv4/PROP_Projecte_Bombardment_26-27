@@ -73,7 +73,7 @@ Referència v0.9 contra profe1 (carpeta 010): `benchmark-A` 79,5%, `benchmark-B`
 
 ## v1.0 · C passat a `src/` (`v10/`)
 
-Codi de la branca `v1.0-rendiment-heur` , jar `challenges/jars/v10.jar`, amb el `MyPlayer()`
+Codi del tag `v1.0-rendiment-heur` (commit `5f7463a`), jar `challenges/jars/v10.jar`, amb el `MyPlayer()`
 per defecte. A profunditat fixa (4–6, 93 posicions) dona els mateixos nodes, valor i jugada que el prototip C.
 
 | Fitxer | Obertures | Resultat |

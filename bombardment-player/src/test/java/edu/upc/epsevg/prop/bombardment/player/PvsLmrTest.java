@@ -11,9 +11,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests de la v0.9: PVS, LMR i quiescence amb amenaces.
- * Constructor: MyPlayer(nom, depth, pvs, lmr, qThreat, killers, history). Tot a false = v0.8 (QA).
- * FEN: files de dalt (8) a baix (1), W = blanques (pugen), B = negres (baixen).
+ * Tests de la PVS, la LMR i la quiescence amb amenaces: el valor i els nodes que donen a profunditat fixa, la
+ * detecció d'amenaces i defenses, i la resposta a temps amb totes activades. Els FEN van de la fila 8 a la 1, amb
+ * W = blanques (pugen) i B = negres (baixen).
  */
 class PvsLmrTest {
 

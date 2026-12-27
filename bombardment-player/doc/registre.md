@@ -4,7 +4,7 @@ Una entrada per etapa, en ordre cronològic. Cada entrada té data, tag de GitHu
 quines proves s'han fet i amb quin resultat, i els fitxers que ho avalen (a `../experiments/`).
 Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 
-## 2026-12-04 · `v0.0`
+## 2026-12-04 · tag `v0.0`
 - **Què s'ha fet:** Enteniment del codi i del joc, primeres partides manuals contra el profe1, començar amb el codi minmax però inacabat 
 - **Proves:** huma vs profe1 
 - **Resultat:** 6 partides human vs profe1. 1 victoria : 5 derrotes. Les 2 partides del 12/12 eren amb profe1 a 1000 ms. 
@@ -14,7 +14,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 `partida-20261212-143741.csv` i `.html` 
 - **Conclusió:** Hem jugat sense entendre res fins trobar patrons en les partides. El profe1 no et deixa passar de les seves fitxes. S'immola abans de que passis la fila en la que està. També hem vist que més avançades les partides alinia les seves fitxes però no entenem perquè i ni en quins casos. 
 
-## 2026-12-11 · `v0.1`
+## 2026-12-11 · tag `v0.1`
 - **Què s'ha fet:** Minmax clàssic amb poda alfa-beta a profunditat fixa 4. Valor terminal +- (WIN + profunditat restant). Heurística trivial (diferència de pedres) i comptador de nodes. Ara les partides de la UI es desen automaticament amb una classe auxiliar creada per fer el testing (bombardment-ui, 'GameLog.java'). 
 - **Proves:** challenge v0.1 vs random i v0.1 vs profe1, 20 partides cadascun (obertures `prova-10`, 10 × 2 colors), 200 ms/jugada. Partides a la UI: v0.1 vs random (1), humà vs v0.1 (3) i v0.1 vs profe1 (2).
 - **Resultat:** vs random 20-0-0 → 100,0% ± 0,0 · vs profe1 3-17-0 → 15,0% ± 8,2 · profunditat mitjana 4,00 vs 5,17 (profe1) · temps màxim 58 ms · incidències: cap. A la UI guanya les 4 partides contra random i humà, i perd les 2 contra profe1.
@@ -44,7 +44,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 `experiments/003_heuristica_v1/fase3-cursa-profe1-20261216-193554.html` i `.csv`.
 - **Conclusió:** La nostra puntuació ha pujat en comparació a la de l'implementació de IDS, d'un ~20% a un 31.5% (però cal tenir en compte que l'últim cop vam fer testing amb només 20 partides) amb un marge d'error menor (perquè ara hem fet testing amb 100). També aprofundim menys en la cerca, hem passat d'un 6.16 a un 4.90 i guanyem més partides ara, així que una avaluació millor compensa la profunditat que hem perdut. Hem vist com sí que l'heurística és més lenta i fa perdre profunditat. Si treiem fragilitat, la nostra puntuació baixa una mica pero a dins del marge d'error per tant no sabem si ajuda. Si afegim el terme d'amenaça també baixa, a 26% de puntuació i la diferència és semblant a l'error. Si afegim cursa, baixa molt, a la meitat, i la diferència supera l'error (perjudica molt, clarament). Els pesos per defecte (10 material, 0 ,2 fragility, 0) són la millor combinació que tenim. La cursa la deixarem desactivada per redissenyar-la o descartar-la en un futur. Amb l'amenaça i la fragilitat seguirem provant-les en més partides. 
 
-## 2026-12-17 · `v0.4 ordering`
+## 2026-12-17 · tag `v0.4-ordering`
 - **Què s'ha fet:** Per recuperar la profunditat que havíem sacrificat amb l'heurística, ordenem les jugades abans d'explorar-les. Hem implementat una nova classe `MoveOrderer`, que dona una puntuació a cada jugada i ordena la llista de més a menys a tots els nodes, no només a l'arrel. Mirem primer les explosions i després els passos, perquè són els moviments més decisius. Les franges, de més a menys:
     i. la millor jugada de la iteració anterior (només a l'arrel);
     ii. jugades que guanyen immediatament: un pas a la fila del fons, o una explosió que s'endú totes les pedres rivals sense endur-se totes les pròpies;
@@ -84,7 +84,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 
   Ara intentarem millorar l'heurística i provar killers i history per separat per veure què aporten cadascun. 
 
-## 2026-12-18 · `v0.5 killers-history`
+## 2026-12-18 · tag `v0.5-killers-history`
 - **Què s'ha fet:** A la versió anterior ja teníem killers i history a la nova classe `MoveOrderer` però estaven desactivats. Ara els hem connectat a la cerca per veure si podem aconseguir més profunditat. Tant `killers` com  `history` aprenen durant la cerca quines jugades provoquen talls, i les posen davant de les branques que venen després. Només les fem servir per als passos, no per les explosions ja que s'ordenen per balanç. Llavors, quan un pas provoca un tall a `max` o `min`, es guarda com a killer i s'actualitza a la `history`. 
 
   A `killers` per cada ply guardem les 2 últimes jugades que han provocat un tall, sense duplicats i amb la més recent primer. La idea és que una jugada que talli una branca probablement també tallarà branques germanes que tenen la mateixa profunditat. Els killers s'esborren al principi de cada moviment perque els ply de la jugada anterior ja no corresponen a les mateixes posicions. 
@@ -145,7 +145,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
   En el cas de killers, a la mateixa profunditat decideix exactament igual que la versió anterior i arriba una mica més avall (ara 6.15 abans 6.04). Per tant, l'única diferència possible ve de les jugades on arriba a una altra profunditat. O bé és soroll, o aprofundir un nivell més no sempre ajuda amb aquesta heurística. 
   Amb tot això, el jugador per defecte continua sent la v0.4, sense killers ni history. Podem millorar no fent servir la history a l'arrel o mantenir l'avanç com a desempat principal, o també quedar-se només amb els killers i tornar-los a provar quan l'heurística sigui millor. 
 
-## 2026-12-23 · `v0.6 ablació`
+## 2026-12-23 · tag `v0.6-ablacio`
 - **Què s'ha fet:** 
   No hem canviat el codi del jugador, és el de la v0.4 amb ordenació de jugades sense killers ni history. L'ablació de la tercera entrada es va fer quan la cerca arribava a profunditat 4.9 sense ordenació. Ara que hem aconseguit una profunditat de 5.7, un terme de l'heurística pot valer diferent si la cerca veu més lluny. No vam poder obtenir conclusions molt sòlides de cada camp de l'heurística en la versió v0.3. 
 
@@ -200,7 +200,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 
   Com a propers passos, implementarem una taula de transposició amb hash Zobrist (v0.7). Més endavant decidirem si redissenyem la cursa perquè tingui en compte si la pedra està en perill, o si la descartem.
 
-## 2026-12-24 · `v0.7 zobrist-tt`
+## 2026-12-24 · tag `v0.7-zobrist-tt`
 - **Què s'ha fet:** Taula de transposició amb hash Zobrist (commit `071b99a`). A una mateixa posició s'hi pot arribar amb les jugades en un ordre diferent, i fins ara l'analitzàvem cada vegada.
 
   `ZobristStatus` és una subclasse de `GameStatus` que manté un hash de 64 bits del tauler i de qui mou. Cada parella casella-color té un número aleatori, i el hash és la XOR dels de totes les pedres. S'actualitza a cada jugada sense recórrer tot el tauler: sobreescrivim `setCell` per a les pedres i `movePiece` per al torn.
@@ -228,7 +228,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 - **Fitxers:** `experiments/007_zobrist/`: `tests-zobrist.txt`, `tests-3a.txt`, `tests-3b.txt`, i els `.html` i `.csv` de `fase7-*`.
 - **Conclusió:** Contra profe1 hem passat del 54,5% al 70,5% amb les mateixes obertures. Són 16 punts, unes 2,4 vegades l'error combinat, així que la millora és significativa. Al benchmark, amb unes altres obertures, traiem un 63,5%. Contra la v0.4, ordenar i tallar junts donen una millora clara (63,5% ± 4,6). Per separat, tots dos apunten a millorar, però cap supera clarament l'error.
 
-## 2026-12-24 · `v0.7.1 arreglo-hung`
+## 2026-12-24 · tag `v0.7.1-arreglo-hung`
 - **Què s'ha fet:** Arreglar els HUNG de la v0.7 (commit `9b1dbcf`). La taula guardava objectes `Move`. Quan se'n reemplaçava un, Java no n'alliberava la memòria fins a fer una neteja completa. Cada unes 50 partides s'omplia (~690 MB) i la neteja aturava el jugador més de 100 ms. Ara cada jugada es guarda codificada en un `int`. La cerca no canvia.
 - **Proves:**
   - `mvn test`, amb 3 tests nous de la codificació.
@@ -250,7 +250,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
 - **Fitxers:** `experiments/007_zobrist/v0.7.1/` i `experiments/007_zobrist/diagnosi-hung/`.
 - **Conclusió:** La puntuació contra profe1 puja del 70,5% al 73,5%, però la diferència és dins de l'error i no podem dir que jugui millor. El que demostra que el bug està arreglat és que hem passat de 9 HUNG en 500 partides a cap en 400, i que la memòria ja no s'omple.
 
-## 2026-12-25 · `v0.8 quiescence-avanç`
+## 2026-12-25 · tag `v0.8-quiescence-avanc`
 - **Què s'ha fet:** Dues millores noves: la quiescence i un terme d'avanç a l'heurística. Es poden activar per separat amb el constructor `MyPlayer(nom, depth, quiescence, wAvanç, segur)`. Amb tot desactivat, el jugador és exactament la v0.7.1. El codi és al commit `7079e86`, i a partir d'aquesta versió `MyPlayer()` és la millor combinació, QA (quiescence + avanç amb pes 1).
 
   **Quiescence.** Resol l'efecte horitzó. Quan la cerca arriba a profunditat 0, l'heurística avalua el tauler tal com està, i no veu que qui mou pot tenir una explosió pendent que ho canvia tot. Per exemple, si una pedra rival toca les dues úniques pedres que ens queden, a la jugada següent les pot fer esclatar totes dues i guanyar, però l'heurística avalua la posició com si no passés res. Ara, a les fulles (`depth == 0`), en lloc d'avaluar directament cridem `quiesceMax`/`quiesceMin`. Aquestes funcions continuen la cerca només amb les jugades tàctiques de qui mou a cada moment, alternant els dos bàndols:
@@ -325,7 +325,7 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
   El jugador per defecte passa a ser QA. Com a propers passos, provarem la resta de millores de la fase 8: PVS, aspiration windows, extensions i LMR.
 
 
-## 2026-12-26 · `v0.9-pvs-lmr`
+## 2026-12-26 · tag `v0.9-pvs-lmr`
 - **Què s'ha fet:** Les millores de cerca que quedaven de la fase 8. Primer vam fer un prototip fora de `src/` per triar quines valien la pena (`experiments/009_prototip_cerca/`). Després vam implementar al nostre codi les que funcionaven (commit `ee26494`): PVS, LMR i quiescence amb amenaces. Les tres es poden activar per separat amb el constructor `MyPlayer(nom, depth, pvs, lmr, qThreat, killers, history)`. Amb tot desactivat, el jugador és exactament la v0.8. `MyPlayer()` passa a ser PVS + LMR + amenaces.
 
   **PVS.** El primer fill, que segons l'ordenació hauria de ser el millor, es cerca amb la finestra sencera. La resta es cerquen amb una finestra nul·la, que només respon «és millor que alfa, sí o no?». Si algun respon que sí, es torna a cercar amb la finestra sencera. El resultat és el mateix que sense PVS, però amb menys nodes.
@@ -378,8 +378,8 @@ Vegeu el README del projecte (apartat "Registre d'experiments") per al detall.
   El jugador per defecte passa a ser la v0.9 (PVS + LMR + amenaces). Com a propers passos, provarem el rendiment (fase 7), tornarem a ajustar l'heurística (fase 9) i provarem el null move.
 
 
-## 2026-12-26 · `v1.0-rendiment-heur`
-- **Què s'ha fet:** Les fases 7 (rendiment), 9 (heurística) i el null move de la fase 8. Vam fer un prototip previ (`experiments/011_prototip_fases_7_8_9/`, canvi a `prototips/fase7-8-9.patch`) i després el vam integrar al nostre codi (branca `v1.0-rendiment-heur`, commit `a3f7c21`). `MyPlayer()` passa a ser la v1.0. El constructor `MyPlayer(nom, depth, pvs, lmr, qThreat, nullMove, wMaterial, wFragility)` permet tornar a la v0.9 amb `(true, true, true, false, 10, 2)`.
+## 2026-12-26 · tag `v1.0-rendiment-heur`
+- **Què s'ha fet:** Les fases 7 (rendiment), 9 (heurística) i el null move de la fase 8. Vam fer un prototip previ (`experiments/011_prototip_fases_7_8_9/`, canvi a `prototips/fase7-8-9.patch`) i després el vam integrar al nostre codi (commit `5f7463a`). `MyPlayer()` passa a ser la v1.0. El constructor `MyPlayer(nom, depth, pvs, lmr, qThreat, nullMove, wMaterial, wFragility)` permet tornar a la v0.9 amb `(true, true, true, false, 10, 2)`.
 
   **Rendiment.** Amb el profiler (JFR) vam veure que, a 200 ms, la v0.9 passava el 36% del temps a l'heurística i el 38% ordenant jugades. Copiar el tauler i fer la jugada costava menys del 10%. Canvis, sense canviar què calcula la cerca:
     i. `ZobristStatus` guarda dos bitboards (un `long` per color, un bit per casella) i fa la jugada directament sobre el tauler, sense `isLegal` ni `setCell`, perquè les jugades ja venen de `getMoves`;

@@ -5,7 +5,7 @@ import edu.upc.epsevg.prop.bombardment.Move;
 import java.util.List;
 import java.util.Random;
 
-/** Utilitats per als tests de totes les fases. */
+/** Funcions auxiliars per als tests: posicions aleatòries reproduïbles i posicions mirall. */
 final class TestUtils {
 
     private TestUtils() {

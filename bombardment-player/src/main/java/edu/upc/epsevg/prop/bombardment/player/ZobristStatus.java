@@ -9,38 +9,22 @@ import edu.upc.epsevg.prop.bombardment.Move;
 import edu.upc.epsevg.prop.bombardment.PlayerType;
 
 /**
- * GameStatus que manté un hash Zobrist de 64 bits de la posició (tauler + qui mou), actualitzat
- * incrementalment a cada jugada. Serveix de clau per a la taula de transposició.
+ * Posició del joc que manté un hash Zobrist de 64 bits del tauler i del jugador que mou, i que serveix de clau per a
+ * la taula de transposició. El hash s'actualitza a cada jugada sense recórrer tot el tauler. Cada casella i color té
+ * un número aleatori fix, i el hash és la XOR dels números de totes les pedres, més un número per al torn.
  *
- * <p>Què es REUTILITZA de GameStatus sense tocar-ho: isLegal, getPos, getSize, getCurrentPlayer, isGameOver,
- * getWinner, getStoneCount, getGoalRow, explosionBalance, ... Les regles del joc són les mateixes.
- *
- * <p>Què es sobreescriu
- * <ul>
- * <li>{@link #setCell}, l'únic lloc de GameStatus on canvia una casella: hi manté el hash i els bitboards.</li>
- * <li>{@link #movePiece} (v1.0): fa la jugada directament sobre el tauler, sense isLegal ni setCell, i hi
- * actualitza el hash, els bitboards i el torn. A la v0.7–v0.9 cridava super.movePiece i només hi afegia el torn.</li>
- * <li>{@link #getMoves} (v1.0): el mateix ordre, amb la llista ja dimensionada.</li>
- * </ul>
- *
- * <p>Què s'afegeix: el camp hash, els bitboards bb1 i bb2, els constructors, {@link #getHash},
- * {@link #computeHash} i {@link #nullMove}.
+ * <p>Amb el tauler 8x8, manté també un bitboard per a cada color (un bit per casella), que l'heurística i la
+ * quiescence fan servir per comptar veïnes ràpidament. Mateixes regles que {@link GameStatus}.
  */
 public class ZobristStatus extends GameStatus {
 
-    /** Mida màxima del tauler. L'índex de casella (y * MAX + x) no depèn de la mida real. */
+    /** Mida màxima del tauler: les caselles es numeren igual sigui quina sigui la mida real. */
     private static final int MAX = 16;
-
-    /** Llavor fixa perquè els hashos i les proves siguin reproduïbles. */
+    /** Llavor fixa dels números aleatoris, perquè els hashos siguin reproduïbles. */
     private static final long SEED = 20261224L;
-
-    /**
-     * Hi ha un número aleatori per a cada casella i color. Z[casella][0] correspon a PLAYER1,
-     * mentre que Z[casella][1] correspon a PLAYER2. És static perquè totes les posicions el comparteixin.
-     */
+    /** Número aleatori de cada casella i color: Z[casella][0] per a PLAYER1 i Z[casella][1] per a PLAYER2. */
     private static final long[][] Z = new long[MAX * MAX][2];
-
-    /** Número aleatori que s'afegeix (XOR) al hash quan mou PLAYER2. */
+    /** Número aleatori que s'afegeix al hash quan mou PLAYER2. */
     private static final long TURN;
 
     static {
@@ -52,60 +36,77 @@ public class ZobristStatus extends GameStatus {
         TURN = r.nextLong();
     }
 
-    /** Hash de la posició actual. */
     private long hash;
+    /** Bitboards de PLAYER1 i PLAYER2, amb un bit per casella. Només s'usen amb el tauler 8x8; si no, valen 0. */
+    long bboard1, bboard2;
 
-    /**
-     * v1.0: bitboards de PLAYER1 i PLAYER2, un bit per casella (bit y * 8 + x). Només amb n == 8; si no, queden a 0
-     * i l'heurística fa servir l'array. Es mantenen a setCell i a movePiece.
-     */
-    long bb1, bb2;
-
+    /** Calcula els bitboards {@code bboard1} i {@code bboard2} des de zero a partir del tauler. Si n != 8, els deixa a 0. */
     private void computeBitboards() {
-        bb1 = 0;
-        bb2 = 0;
+        bboard1 = 0;
+        bboard2 = 0;
         if (n != 8) {
             return;
         }
         for (int i = 0; i < 64; i++) {
             if (cells[i] == 1) {
-                bb1 |= 1L << i;
+                bboard1 = setBit(bboard1, 1L << i);
             } else if (cells[i] == -1) {
-                bb2 |= 1L << i;
+                bboard2 = setBit(bboard2, 1L << i);
             }
         }
     }
 
-    /**
-     * Per a l'arrel, el motor ens passa un GameStatus normal. super(s) copia el tauler, el torn i altres dades.
-     * Els constructors de GameStatus NO criden setCell, així que el hash s'ha de calcular aquí sencer.
-     */
+    private static long setBit(long board, long bit) {
+        if ((board & bit) == 0) {
+            board = board ^ bit;
+        }
+        return board;
+    }
+
+    private static long clearBit(long board, long bit) {
+        if ((board & bit) != 0) {
+            board = board ^ bit;
+        }
+        return board;
+    }
+
+    private static long toggleBit(long board, long bit) {
+        if ((board & bit) == 0) {
+            board = setBit(board, bit);
+        } else {
+            board = clearBit(board, bit);
+        }
+        return board;
+    }
+
+    private static long bitAt(int x, int y) {
+        int index = y * 8 + x;
+        return 1L << index;
+    }
+
+    /** Crea una còpia de la posició {@code s} i en calcula el hash i els bitboards des de zero. */
     public ZobristStatus(GameStatus s) {
         super(s);
         hash = computeHash();
         computeBitboards();
     }
 
-    /**
-     * Per als fills a la cerca, copia la posició i el hash del pare, sense recalcular-lo.
-     * Java tria aquest constructor, el més específic, quan li passes un ZobristStatus.
-     */
+    /** Crea una còpia de la posició {@code s}, amb el seu hash i els seus bitboards, sense recalcular-los. */
     public ZobristStatus(ZobristStatus s) {
         super(s);
         hash = s.hash;
-        bb1 = s.bb1;
-        bb2 = s.bb2;
+        bboard1 = s.bboard1;
+        bboard2 = s.bboard2;
     }
 
-    /** Hash de la posició (tauler + qui mou). */
+    /** Retorna el hash de la posició: el tauler i el jugador que mou. */
     public long getHash() {
         return hash;
     }
 
     /**
-     * Calcula el hash des de zero recorrent tot el tauler. Combina Z de cada pedra i afegeix TURN si mou PLAYER2.
-     * El fa servir el constructor des de GameStatus, i també els tests per comprovar que el hash
-     * incremental coincideix amb aquest.
+     * Calcula el hash des de zero: fa la XOR dels números de {@code Z} de totes les pedres del tauler, i hi afegeix
+     * {@code TURN} si mou PLAYER2.
      */
     public long computeHash() {
         long h = 0L;
@@ -125,8 +126,8 @@ public class ZobristStatus extends GameStatus {
     }
 
     /**
-     * Mateix comportament que GameStatus (cal cridar super.setCell perquè es mantinguin les caselles
-     * i els comptadors de pedres), però actualitzant també el hash.
+     * Posa el valor {@code v} a la casella (x, y), com GameStatus, i actualitza el hash i els bitboards: treu la pedra
+     * que hi havia i hi afegeix la nova.
      */
     @Override
     protected void setCell(int x, int y, int v) {
@@ -137,12 +138,12 @@ public class ZobristStatus extends GameStatus {
         super.setCell(x, y, v);
         if (n == 8) {
             long bit = 1L << (y * 8 + x);
-            bb1 &= ~bit;
-            bb2 &= ~bit;
+            bboard1 = clearBit(bboard1, bit);
+            bboard2 = clearBit(bboard2, bit);
             if (v == 1) {
-                bb1 |= bit;
+                bboard1 = setBit(bboard1, bit);
             } else if (v == -1) {
-                bb2 |= bit;
+                bboard2 = setBit(bboard2, bit);
             }
         }
         if (v != 0) {
@@ -151,18 +152,13 @@ public class ZobristStatus extends GameStatus {
     }
 
     /**
-     * super.movePiece aplica la jugada (crida setCell per a cada casella que canvia, i per tant el hash
-     * de les pedres ja s'actualitza sol) i passa el torn. Només falta reflectir el canvi de torn.
-     */
-    /**
-     * v1.0: fa la jugada directament sobre cells, sense isLegal ni setCell (a la v0.9 cridava super.movePiece).
-     * Les jugades venen de getMoves, i per tant ja són legals. Manté el hash, els bitboards, els comptadors de pedres,
-     * el final de partida, la darrera jugada, les jugades fetes i el torn, igual que GameStatus.movePiece
-     * (ZobristTest ho compara amb GameStatus a totes les jugades de partides aleatòries).
+     * Fa la jugada {@code m}, que ha de ser legal, i passa el torn. Actualitza el tauler, el hash, els bitboards, els
+     * comptadors de pedres, el final de partida i la darrera jugada, igual que GameStatus.movePiece però sense
+     * comprovar la legalitat.
      */
     @Override
     public void movePiece(Move m) {
-        int me = currentPlayer.getColor();
+        int colorJo = currentPlayer.getColor();
         int fx = m.getFromX(), fy = m.getFromY();
         long h = hash;
         if (m.isExplosion()) {
@@ -171,7 +167,7 @@ public class ZobristStatus extends GameStatus {
                     int i = yy * n + xx;
                     int v = cells[i];
                     if (v != 0) {
-                        h ^= Z[index(xx, yy)][colorIndex(v)];
+                        h = h ^ Z[index(xx, yy)][colorIndex(v)];
                         cells[i] = 0;
                         if (v == 1) {
                             stones1--;
@@ -179,8 +175,9 @@ public class ZobristStatus extends GameStatus {
                             stones2--;
                         }
                         if (n == 8) {
-                            bb1 &= ~(1L << i);
-                            bb2 &= ~(1L << i);
+                            long bit = 1L << i;
+                            bboard1 = clearBit(bboard1, bit);
+                            bboard2 = clearBit(bboard2, bit);
                         }
                     }
                 }
@@ -197,16 +194,19 @@ public class ZobristStatus extends GameStatus {
             }
         } else {
             int tx = m.getToX(), ty = m.getToY();
-            int ci = colorIndex(me);
-            h ^= Z[index(fx, fy)][ci] ^ Z[index(tx, ty)][ci];
+            int index_colorJo = colorIndex(colorJo);
+            h = h ^ Z[index(fx, fy)][index_colorJo] ^ Z[index(tx, ty)][index_colorJo];
             cells[fy * n + fx] = 0;
-            cells[ty * n + tx] = (byte) me;
+            cells[ty * n + tx] = (byte) colorJo;
             if (n == 8) {
-                long d = (1L << (fy * 8 + fx)) | (1L << (ty * 8 + tx));
-                if (me == 1) {
-                    bb1 ^= d;
+                long fromBit = bitAt(fx, fy);
+                long toBit = bitAt(tx, ty);
+                if (colorJo == 1) {
+                    bboard1 = toggleBit(bboard1, fromBit);
+                    bboard1 = toggleBit(bboard1, toBit);
                 } else {
-                    bb2 ^= d;
+                    bboard2 = toggleBit(bboard2, fromBit);
+                    bboard2 = toggleBit(bboard2, toBit);
                 }
             }
             if (ty == getGoalRow(currentPlayer)) {
@@ -220,21 +220,24 @@ public class ZobristStatus extends GameStatus {
         hash = h ^ TURN;
     }
 
-    /** El mateix que GameStatus.getMoves (mateix ordre), però amb la llista ja dimensionada (no ha de créixer). */
+    /**
+     * Retorna les jugades legals de qui mou, en el mateix ordre que GameStatus.getMoves: primer els passos i després
+     * les explosions. Si la partida s'ha acabat, retorna una llista buida.
+     */
     @Override
     public List<Move> getMoves() {
         if (gameOver) {
             return new ArrayList<>();
         }
         List<Move> res = new ArrayList<>(64);
-        int me = currentPlayer.getColor(), dy = currentPlayer.forward();
+        int colorJo = currentPlayer.getColor(), dy = currentPlayer.forward();
         for (int y = 0; y < n; y++) {
             int ty = y + dy;
             if (ty < 0 || ty >= n) {
                 continue;
             }
             for (int x = 0; x < n; x++) {
-                if (cells[y * n + x] != me) {
+                if (cells[y * n + x] != colorJo) {
                     continue;
                 }
                 for (int dx = -1; dx <= 1; dx++) {
@@ -246,28 +249,31 @@ public class ZobristStatus extends GameStatus {
             }
         }
         for (int i = 0; i < cells.length; i++) {
-            if (cells[i] == me) {
-                res.add(Move.explosion(i % n, i / n));
+            if (cells[i] == colorJo) {
+                res.add(Move.explosion(i%n, i/n));
             }
         }
         return res;
     }
 
-    /** Null move: la mateixa posició amb el torn canviat. getLastMove() == null marca que s'ha passat el torn. */
+    /**
+     * Retorna una còpia de la posició amb el torn passat al rival, sense fer cap jugada. A la còpia,
+     * {@code getLastMove()} retorna null.
+     */
     ZobristStatus nullMove() {
         ZobristStatus c = new ZobristStatus(this);
         c.currentPlayer = currentPlayer.opposite();
-        c.hash ^= TURN;
+        c.hash = c.hash ^ TURN;
         c.lastMove = null;
         return c;
     }
 
-    /** Accés directe al tauler (index = y * n + x), per a l'heurística quan n != 8. */
+    /** Retorna l'array del tauler, amb una casella per posició (índex y * n + x). */
     byte[] cells() {
         return cells;
     }
 
-    /** Índex de la casella (x, y) a Z. */
+    /** Retorna l'índex de la casella (x, y) a la taula {@code Z}. */
     private static int index(int x, int y) {
         return y * MAX + x;
     }

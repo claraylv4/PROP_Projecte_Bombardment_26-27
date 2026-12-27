@@ -10,8 +10,8 @@ import edu.upc.epsevg.prop.bombardment.PlayerMove;
 import org.junit.jupiter.api.Test;
 
 /**
- * Contracte de temps (fase 2): quan el motor crida timeout() des d'un altre fil, move() ha de tornar
- * de seguida i amb una jugada legal.
+ * Tests del contracte de temps: quan el motor crida timeout() des d'un altre fil, move() ha de tornar de seguida i
+ * amb una jugada legal.
  */
 class TimeoutTest {
 

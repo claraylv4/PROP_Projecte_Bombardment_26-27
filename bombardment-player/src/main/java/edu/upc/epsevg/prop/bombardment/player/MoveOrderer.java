@@ -8,19 +8,24 @@ import edu.upc.epsevg.prop.bombardment.Move;
 import edu.upc.epsevg.prop.bombardment.PlayerType;
 
 /**
- * Ordena les jugades d'un node perquè la poda alfa-beta talli més: com abans es mira la millor jugada,
- * menys branques cal explorar i més profunditat s'aconsegueix amb el mateix temps.
- * Combina criteris fixos (PV, jugades guanyadores, explosions) amb killers i history, que s'aprenen durant la cerca.
+ * Ordena les jugades d'un node perquè la poda alfa-beta talli més de manera que com abans es mira la millor jugada,
+ * menys branques cal explorar i més profunditat aconseguim amb el mateix temps.
+ * Combina PV, jugades guanyadores, explosions, amb killers i history, que s'aprenen durant la cerca.
  */
 public class MoveOrderer {
-    private static final int MAX_PLY = 64; 
-    
-    private final boolean useKillers; 
-    private final boolean useHistory; 
+    /** Nombre de nivells (ply) amb killers guardades. */
+    private static final int MAX_PLY = 64;
 
-    private final Move[][] killers; 
-    private final int[][] history; 
+    private final boolean useKillers;
+    private final boolean useHistory;
 
+    /** Dues killers per ply: jugades que han provocat un tall en aquell nivell. */
+    private final Move[][] killers;
+    /** Puntuació de cada parella de caselles origen-destí segons els talls que ha provocat. */
+    private final int[][] history;
+
+    // Puntuació de cada franja de l'ordenació, de més a menys. HISTORY_CAP limita la history perquè un pas normal
+    // no passi mai per davant d'una killer.
     private static final int SCORE_PV = 1_000_000;
     private static final int SCORE_WIN = 900_000;
     private static final int SCORE_EXPLOSION = 100_000;
@@ -29,12 +34,7 @@ public class MoveOrderer {
     private static final int HISTORY_CAP = 79_999;
     private static final int BAD_EXPLOSION = -100_000;
 
-    /* -------- Públics --------- */
-
-    /**
-     * Crea l'ordenador amb les taules de killers i de history buides (null i 0).
-     * Els booleans permeten activar o desactivar cada tècnica per comparar-les als challenges.
-     */
+    /** Crea l'ordenador amb les taules de killers i de history buides, i amb cada tècnica activada o no. */
     public MoveOrderer(boolean useKillers, boolean useHistory){
         this.useKillers = useKillers;
         this.useHistory = useHistory; 
@@ -43,35 +43,38 @@ public class MoveOrderer {
     }
 
     /**
-     * Ordena la llista de jugades de més a menys prometedora segons {@link #score}.
-     * Modifica la mateixa llista (getMoves() en retorna una de nova a cada crida).
+     * Ordena la llista {@code moves} de millor a pitjor segons {@link #score}, posant primer {@code pvMove}
+     * si hi és. Modifica la mateixa llista. si dona empat es manté l'ordre original.
      */
     public void order(List<Move> moves, GameStatus s, int ply, Move pvMove){
-        // v1.0: mateix ordre que abans (estable, de més a menys puntuació), però amb arrays
-        // i ordenació per inserció en lloc de List<Integer> + sort amb Comparator.
-        int k = moves.size();
-        Move[] ms = new Move[k];
-        int[] sc = new int[k];
-        for (int i = 0; i < k; i++) {
+        int count = moves.size();
+        Move[] ordenat = new Move[count];
+        int[] scores = new int[count];
+        
+        for (int i = 0; i < count; i++) {
             Move m = moves.get(i);
-            int v = score(m, s, ply, pvMove);
-            int j = i - 1;
-            while (j >= 0 && sc[j] < v) {
-                sc[j + 1] = sc[j];
-                ms[j + 1] = ms[j];
-                j--;
+            int val = score(m, s, ply, pvMove);
+            int pos = i - 1;
+            while (pos >= 0 && scores[pos] < val) {
+                scores[pos + 1] = scores[pos];
+                ordenat[pos + 1] = ordenat[pos];
+                pos--;
             }
-            sc[j + 1] = v;
-            ms[j + 1] = m;
+            scores[pos + 1] = val;
+            ordenat[pos + 1] = m;
         }
-        for (int i = 0; i < k; i++) {
-            moves.set(i, ms[i]);
+        for (int i = 0; i < count; i++) {
+            moves.set(i, ordenat[i]);
         }
     }
 
+    /**
+     * Guarda {@code m} com a primera killer del {@code ply}, i l'anterior primera passa a ser la segona. Si
+     * {@code m} ja és la primera, no canvia res.
+     */
     public void storeKiller(Move m, int ply){
         if (ply < 0 || ply >= MAX_PLY) {
-            return;                            // fora de la taula (p.ex. amb extensions): s'ignora
+            return;                            // fora de la taula, s'ignora
         }
         if (!m.equals(killers[ply][0])){
             killers[ply][1] = killers[ply][0];
@@ -79,18 +82,13 @@ public class MoveOrderer {
         }
     }
 
-    /**
-     * Suma depth² a la història de la parella origen→destí de m quan ha provocat un tall.
-     * Pesa més un tall a prop de l'arrel, perquè estalvia més feina.
-     */
+    /** Suma depth² a la history de la parella origen-destí de {@code m}, que ha provocat un tall. */
     public void updateHistory(Move m, int depth){
-        history[square(m.getFromX(), m.getFromY())][square(m.getToX(), m.getToY())] += depth * depth;
+        int x = m.getFromX(), y = m.getFromY();
+        history[square(x,y)][square(x,y)] += depth * depth;
     }
 
-    /**
-     * Es crida al principi de cada move(): esborra els killers (els ply d'abans ja no corresponen)
-     * i divideix la història entre 2 perquè la informació vella pesi menys sense perdre-la del tot.
-     */
+    /** Prepara una cerca nova esborra els killers i divideix entre 2 tots els valors de la history. */
     public void newSearch(){
         for (int i = 0; i < MAX_PLY; i++){
             killers[i][0] = null;
@@ -104,17 +102,13 @@ public class MoveOrderer {
         }
     }
     
-    /* -------- Privats --------- */
     /**
-     * Puntuació d'una jugada per ordenar-la, per franges que no es barregen (de més a menys):
-     * pvMove, jugada guanyadora, explosió amb balanç positiu (més alt com més pedres rivals), killers,
-     * history dels passos, i al final les explosions amb balanç negatiu o zero.
+     * Retorna la puntuació de la jugada {@code m} per ordenar-la segons les franges per l'ordenació declarades al principi de la classe.
      */
     private int score(Move m, GameStatus s, int ply, Move pvMove){
         if (pvMove != null && m.equals(pvMove)) {
             return SCORE_PV;
         } else if (m.isExplosion()) {
-            // v1.0: si guanya i el balanç (abans isWinning i explosionBalance) en un sol recorregut dels veïns.
             int me = s.getCurrentPlayer().getColor();
             int x = m.getFromX(), y = m.getFromY(), n = s.getSize();
             int own = 0, opp = 0;
@@ -147,19 +141,20 @@ public class MoveOrderer {
                 return SCORE_KILLER_2;
             }
         }
-        // Pas normal: història (si està activada) + un petit extra com més a prop del fons acaba (0..n).
-        // L'extra no pot fer passar un pas per davant d'un killer: history es limita a HISTORY_CAP - n.
+        // història + extra de com més a prop del fons 
+        // L'extra no pot fer passar un pas per davant d'un killer
         int n = s.getSize();
         int advance = n - Math.abs(s.getGoalRow(s.getCurrentPlayer()) - m.getToY());
         int hist = 0;
         if (useHistory) {
-            hist = Math.min(history[square(m.getFromX(), m.getFromY())][square(m.getToX(), m.getToY())], HISTORY_CAP - n);
+            int x = m.getFromX(), y = m.getFromY();
+            hist = Math.min(history[square(x, y)][square(x, y)], HISTORY_CAP - n);
         }
         return hist + advance;
 
     }
 
-    /** Cert si m és una de les dues killers guardades per al ply. */
+    /** Retorna cert si {@code m} és una de les dues killers guardades per al {@code ply}. */
     private boolean isKiller(Move m, int ply){
         if (ply < 0 || ply >= MAX_PLY) {
             return false;
@@ -168,7 +163,7 @@ public class MoveOrderer {
                (killers[ply][1] != null && killers[ply][1].equals(m));
     }
 
-    /** Índex de la casella (x, y) a la taula de history. Fa servir 16 (mida màxima del tauler) perquè l'índex no depengui de la mida. */
+    /** Retorna l'índex de la casella (x, y) a la taula de history, calculat amb la mida màxima del tauler (16). */
     private static int square(int x, int y){
         return y * 16 + x;
     }

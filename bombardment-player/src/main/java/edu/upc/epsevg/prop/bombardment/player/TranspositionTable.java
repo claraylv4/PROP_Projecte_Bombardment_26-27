@@ -5,68 +5,50 @@ import java.util.Arrays;
 import edu.upc.epsevg.prop.bombardment.Move;
 
 /**
- * Taula de transposició: guarda el que la cerca ha après de cada posició (valor, de quin tipus és,
- * amb quina profunditat es va calcular i la millor jugada), indexada pel hash Zobrist de {@link ZobristStatus}.
+ * Taula de transposició que guarda, per a cada posició analitzada, el valor, el tipus de valor, la
+ * profunditat amb què es va calcular i la millor jugada. S'indexa pel hash de {@link ZobristStatus}, i una entrada
+ * nova sempre substitueix la que hi hagués a la mateixa posició de la taula.
  *
- * <p>Implementada amb arrays paral·lels (una posició i en cada array és una entrada) en lloc d'un objecte
- * per entrada: ocupa menys memòria i és més ràpida per al recol·lector d'escombraries.
- *
- * <p>La millor jugada es guarda codificada com un {@code int}, no com un objecte {@link Move}. Si s'hi
- * guarden objectes, cada Move sobreviu prou per passar a la zona "vella" del heap; quan després és
- * reemplaçat ja és escombraria vella, que el recol·lector Serial (el que fa servir la JVM amb una sola CPU)
- * només allibera amb una neteja completa. Aquestes neteges completes aturaven el jugador més de 100 ms
- * cada ~50 partides (HUNG). Amb només arrays de primitius, els Move moren joves i això no passa.
- *
- * <p>La taula només guarda i retorna informació. MyPlayer decideix què guarda, com ajusta els valors
- * i com utilitza les dades que llegeix.
+ * <p>Les entrades es guarden en arrays i la millor jugada codificada en un enter.
  */
 public class TranspositionTable {
 
-    /** Entrada buida (valor per defecte dels arrays de Java, per això és 0). */
+    /** Entrada buida. És 0 perquè és el valor inicial dels arrays. */
     public static final byte NONE = 0;
-    /** El valor és exacte: va quedar entre l'alfa i la beta originals. */
+    /** Valor exacte. */
     public static final byte EXACT = 1;
-    /** Cota inferior: hi va haver tall (el valor real és com a mínim aquest). */
+    /** Cota inferior: hi va haver tall, i el valor real és com a mínim aquest. */
     public static final byte LOWER = 2;
-    /** Cota superior: cap jugada va millorar la cota original (el valor real és com a màxim aquest). */
+    /** Cota superior: el valor real és com a màxim aquest. */
     public static final byte UPPER = 3;
 
-    /** Nombre total de posicions que pot contenir la taula. */
     private final int numberOfEntries;
-
-    /**
-     * Màscara usada per transformar el hash llarg en una posició vàlida de l'array.
-     * Si la taula té 1.024 entrades, aquesta màscara només conserva els 10 bits baixos del hash.
-     */
+    /** Màscara que converteix un hash en una posició de la taula: en conserva els bits baixos. */
     private final int indexMask;
 
-    /** Codi de "cap jugada" (per exemple, un node sense fills). Cap jugada real s'ha de codificar com a 0. */
+    // Codificació de les jugades en un enter. 
     private static final int NO_MOVE = 0;
-    /** Cada coordenada del tauler té un valor entre 0 i 15. */
     private static final int COORDINATE_BASE = 16;
-    /** Valors utilitzats per col·locar cada coordenada en una posició del codi. */
     private static final int FROM_X_PLACE_VALUE = COORDINATE_BASE * COORDINATE_BASE * COORDINATE_BASE;
     private static final int FROM_Y_PLACE_VALUE = COORDINATE_BASE * COORDINATE_BASE;
     private static final int TO_X_PLACE_VALUE = COORDINATE_BASE;
-    /** Els codis d'explosió comencen per aquest valor; els codis de pas són menors. */
     private static final int EXPLOSION_CODE_START = FROM_X_PLACE_VALUE * COORDINATE_BASE;
 
-    /** Arrays paral·lels: l'entrada i és (keys[i], values[i], depths[i], flags[i], moves[i]). */
+    // Arrays paral·lels: l'entrada i és (keys[i], values[i], depths[i], flags[i], moves[i]).
     private final long[] keys;
     private final int[] values;
     private final byte[] depths;
     private final byte[] flags;
-    private final int[] moves;      // jugada codificada amb encode(); NO_MOVE si no n'hi ha
+    private final int[] moves;
 
-    /**
-     * Límit de mida: cada entrada ocupa 18 bytes (key 8 + value 4 + depth 1 + flag 1 + jugada codificada 4),
-     * així que 2^24 entrades són ~300 MB, ja prop del que és raonable amb -Xmx1g.
-     * Mides pensades per al jugador: 2^20 (~19 MB) o 2^22 (~75 MB).
-     */
+    /** Nombre màxim d'entrades. Cada entrada ocupa 18 bytes: 2^24 entrades. */
     private static final int MAX_ENTRIES = 1 << 24;
 
     /**
-     * @param numberOfEntries nombre d'entrades de la taula. Ha de ser una potència de 2, com a màxim 2^24.
+     * Crea una taula buida amb {@code numberOfEntries} entrades.
+     *
+     * @param numberOfEntries nombre d'entrades: una potència de 2, entre 2 i 2^24
+     * @throws IllegalArgumentException si la mida no és vàlida
      */
     public TranspositionTable(int numberOfEntries) {
         if (numberOfEntries < 2) {
@@ -82,7 +64,7 @@ public class TranspositionTable {
         this.numberOfEntries = numberOfEntries;
         this.indexMask = numberOfEntries - 1;
 
-        // Els arrays de Java comencen a 0 / null: tots els flags a NONE, la taula comença buida.
+        // tots els flags a NONE, la taula comença buida.
         this.keys = new long[numberOfEntries];
         this.values = new int[numberOfEntries];
         this.depths = new byte[numberOfEntries];
@@ -91,10 +73,7 @@ public class TranspositionTable {
     }
 
     /**
-     * Busca la posició amb hash {@code key}.
-     *
-     * @return l'índex de l'entrada si és d'aquesta posició (mateixa key i no buida), o -1 si no n'hi ha.
-     *         Amb l'índex es llegeixen els camps amb {@link #getValue}, {@link #getDepth}, etc.
+     * Busca la posició amb hash {@code key}. Retorna l'índex de la seva entrada o -1 si no està a la taula
      */
     public int find(long key) {
         int i = index(key);
@@ -106,19 +85,19 @@ public class TranspositionTable {
     }
 
     /**
-     * Guarda el resultat d'un node. Estratègia de reemplaçament: reemplaçar sempre (la nova entrada
-     * substitueix la que hi hagués a la casella).
+     * Guarda el resultat d'un node a l'entrada de {@code key}, substituint la que hi hagués.
      *
+     * @param key hash de la posició
      * @param depth profunditat restant amb què s'ha calculat el valor
-     * @param value valor (ja ajustat si és de victòria: això ho fa MyPlayer)
-     * @param flag  EXACT, LOWER o UPPER
-     * @param best  millor jugada trobada (per ordenar primer la propera vegada); pot ser null
+     * @param value valor del node
+     * @param flag tipus de valor: EXACT, LOWER o UPPER
+     * @param best millor jugada trobada; pot ser null
      */
     public void store(long key, int depth, int value, byte flag, Move best) {
         int i = index(key);
         keys[i] = key;
         values[i] = value;
-        depths[i] = (byte) depth;   // cap en un byte: MAX_DEPTH = 64
+        depths[i] = (byte) depth;   
         flags[i] = flag;
         if (best == null) {
             moves[i] = NO_MOVE;
@@ -127,38 +106,32 @@ public class TranspositionTable {
         }
     }
 
-    /** Buida la taula (per exemple si canvia el jugador "jo", perquè els valors són des del seu punt de vista). */
+    /** Buida la taula: marca totes les entrades com a buides. */
     public void clear() {
-        Arrays.fill(flags, NONE);   // n'hi ha prou: una entrada amb flag NONE es considera buida
-        // No cal buidar moves: getMove només es crida amb un índex que find() ha validat, i find() ja
-        // rebutja les entrades amb flag NONE. A més, store() sempre sobreescriu moves[i] junt amb el flag,
-        // així que una jugada vella mai no es pot llegir. I com que són ints, no hi ha objectes per alliberar.
+        Arrays.fill(flags, NONE);   
     }
 
-    /** Nombre d'entrades de la taula (per a estadístiques, p.ex. el percentatge d'ocupació). */
+    /** Retorna el nombre d'entrades de la taula. */
     public int size() {
         return numberOfEntries;
     }
 
-    /** Valor guardat a l'entrada indicada per {@link #find}. */
+    /** Retorna el valor guardat a l'entrada {@code i}. */
     public int getValue(int i) {
         return values[i];
     }
 
-    /** Profunditat restant amb què es va calcular l'entrada indicada. */
+    /** Retorna la profunditat que queda amb què es va calcular el valor de l'entrada {@code i}. */
     public int getDepth(int i) {
         return depths[i];
     }
 
-    /** Tipus de valor de l'entrada indicada: EXACT, LOWER o UPPER. */
+    /** Retorna el tipus de valor de l'entrada {@code i}: EXACT, LOWER o UPPER. */
     public byte getFlag(int i) {
         return flags[i];
     }
 
-    /**
-     * Millor jugada de l'entrada indicada. Pot ser null. Es crea un Move nou a cada crida: és un objecte
-     * de vida curta (només es fa servir per ordenar), que el recol·lector allibera barat.
-     */
+    /** Retorna la millor jugada guardada a l'entrada {@code i}, o null si no n'hi ha. */
     public Move getMove(int i) {
         int code = moves[i];
         if (code == NO_MOVE) {
@@ -168,25 +141,25 @@ public class TranspositionTable {
     }
 
     /**
-     * Codifica les coordenades de la jugada en un únic enter. Cada coordenada ocupa una posició
-     * de base 16, i els codis d'explosió comencen a {@link #EXPLOSION_CODE_START}.
+     * Codifica la jugada {@code m} en un enter diferent de 0: cada coordenada ocupa una xifra en base 16, i als
+     * codis d'explosió se'ls suma {@link #EXPLOSION_CODE_START}.
      */
     static int encode(Move m) {
-        int fromX = m.getFromX();
-        int fromY = m.getFromY();
-        int code = fromX * FROM_X_PLACE_VALUE + fromY * FROM_Y_PLACE_VALUE;
+        int fx = m.getFromX();
+        int fy = m.getFromY();
+        int code = fx * FROM_X_PLACE_VALUE + fy * FROM_Y_PLACE_VALUE;
 
         if (m.isExplosion()) {
             return code + EXPLOSION_CODE_START;
         }
 
-        int toX = m.getToX();
-        int toY = m.getToY();
-        code = code + toX * TO_X_PLACE_VALUE + toY;
+        int tx = m.getToX();
+        int ty = m.getToY();
+        code = code + tx * TO_X_PLACE_VALUE + ty;
         return code;
     }
 
-    /** Recupera la jugada guardada a partir del codi creat per {@link #encode}. */
+    /** Retorna la jugada corresponent al codi {@code code}. */
     static Move decode(int code) {
         boolean isExplosion = code >= EXPLOSION_CODE_START;
         int moveCoordinates = code;
@@ -195,31 +168,31 @@ public class TranspositionTable {
             moveCoordinates = moveCoordinates - EXPLOSION_CODE_START;
         }
 
-        int fromX = moveCoordinates / FROM_X_PLACE_VALUE;
-        int fromY = (moveCoordinates / FROM_Y_PLACE_VALUE) % COORDINATE_BASE;
+        int fx = moveCoordinates/FROM_X_PLACE_VALUE;
+        int fy = (moveCoordinates/FROM_Y_PLACE_VALUE)%COORDINATE_BASE;
 
         if (isExplosion) {
-            return Move.explosion(fromX, fromY);
+            return Move.explosion(fx, fy);
         }
 
-        int toX = (moveCoordinates / TO_X_PLACE_VALUE) % COORDINATE_BASE;
-        int toY = moveCoordinates % COORDINATE_BASE;
-        return Move.step(fromX, fromY, toX, toY);
+        int tx = (moveCoordinates/TO_X_PLACE_VALUE)%COORDINATE_BASE;
+        int ty = moveCoordinates%COORDINATE_BASE;
+        return Move.step(fx, fy, tx, ty);
     }
 
-    /** Casella de la taula on va el hash key. */
+    /** Retorna la posició de la taula on va l'entrada del hash {@code key}. */
     private int index(long key) {
-        return (int) (key & indexMask);
+        return (int) (key&indexMask);
     }
 
-    /** Comprova si el nombre només es pot dividir entre 2 fins arribar a 1. */
+    /** Retorna cert si {@code number} és una potència de 2. */
     private static boolean isPowerOfTwo(int number) {
         int remaining = number;
         while (remaining > 1) {
-            if (remaining % 2 != 0) {
+            if (remaining%2 != 0) {
                 return false;
             }
-            remaining = remaining / 2;
+            remaining = remaining/2;
         }
         return true;
     }

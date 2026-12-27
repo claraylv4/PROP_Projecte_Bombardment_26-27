@@ -13,9 +13,9 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests de la v1.0: rendiment (movePiece directe, bitboards, ordenació amb arrays), null move i heurística nova.
- * Els canvis de rendiment no han de canviar res del que calcula el jugador: es comparen amb el GameStatus original
- * i amb la v0.9.
+ * Tests de les optimitzacions de rendiment, del null move i del jugador per defecte. Les optimitzacions (movePiece
+ * directe, bitboards i ordenació amb arrays) han de donar exactament els mateixos resultats que GameStatus i que el
+ * jugador sense elles.
  */
 class V10Test {
 
@@ -84,8 +84,8 @@ class V10Test {
             ZobristStatus z = new ZobristStatus(new GameStatus(8));
             while (!z.isGameOver()) {
                 ZobristStatus nou = new ZobristStatus((GameStatus) new GameStatus(z));
-                assertEquals(nou.bb1, z.bb1);
-                assertEquals(nou.bb2, z.bb2);
+                assertEquals(nou.bboard1, z.bboard1);
+                assertEquals(nou.bboard2, z.bboard2);
                 List<Move> moves = z.getMoves();
                 z.movePiece(moves.get(r.nextInt(moves.size())));
             }

@@ -13,7 +13,10 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** Tests de {@link TranspositionTable}: guardar i recuperar, col·lisions de casella, reemplaçament, clear i codificació de jugades. */
+/**
+ * Tests de {@link TranspositionTable}: guardar i recuperar entrades, entrades diferents a la mateixa posició de la
+ * taula, reemplaçament, buidat, mida i codificació de les jugades.
+ */
 class TranspositionTableTest {
 
     private static final Move M1 = Move.step(0, 1, 0, 2);
