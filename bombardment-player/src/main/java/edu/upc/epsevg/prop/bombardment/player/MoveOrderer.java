@@ -1,6 +1,5 @@
 package edu.upc.epsevg.prop.bombardment.player;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import edu.upc.epsevg.prop.bombardment.GameStatus;
@@ -85,7 +84,7 @@ public class MoveOrderer {
     /** Suma depth² a la history de la parella origen-destí de {@code m}, que ha provocat un tall. */
     public void updateHistory(Move m, int depth){
         int x = m.getFromX(), y = m.getFromY();
-        history[square(x,y)][square(x,y)] += depth * depth;
+        history[square(x, y)][square(m.getToX(), m.getToY())] += depth * depth;
     }
 
     /** Prepara una cerca nova esborra els killers i divideix entre 2 tots els valors de la history. */
@@ -148,7 +147,7 @@ public class MoveOrderer {
         int hist = 0;
         if (useHistory) {
             int x = m.getFromX(), y = m.getFromY();
-            hist = Math.min(history[square(x, y)][square(x, y)], HISTORY_CAP - n);
+            hist = Math.min(history[square(x, y)][square(m.getToX(), m.getToY())], HISTORY_CAP - n);
         }
         return hist + advance;
 

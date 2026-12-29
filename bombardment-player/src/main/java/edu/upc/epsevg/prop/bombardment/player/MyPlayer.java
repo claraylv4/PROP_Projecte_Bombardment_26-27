@@ -11,19 +11,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * EL VOSTRE JUGADOR. Esquelet de partida: canvieu-li el nom i implementeu la cerca.
+ * Jugador PROPlemes: minimax amb poda alfa-beta i aprofundiment iteratiu, limitat pel temps (vegeu
+ * {@link #timeout()}).
  *
- * <p>Requisits:
- * <ul>
- * <li>Minimax amb poda alfa-beta i aprofundiment iteratiu, limitat pel temps (vegeu {@link #timeout()}).</li>
- * <li>Una heurística pròpia, documentada i justificada amb experiments.</li>
- * </ul>
+ * <p>La cerca fa servir una taula de transposició ({@link TranspositionTable}), ordenació de jugades
+ * ({@link MoveOrderer}), PVS, LMR, null move i quiescence amb amenaces, i avalua les fulles amb {@link Heuristic}.
+ * Els constructors permeten activar o desactivar cada millora per separat per comparar-les als experiments.
  *
  * @author PROPlemes (G_EB1): Daniel Toboso Ferré, Clara Yiní López Vila
  */
 public class MyPlayer implements IPlayer, IAuto {
 
-    private static final java.util.Random RANDOM = new java.util.Random();
     private final String name;
     /** Valor més gran que qualsevol valor de la cerca, per inicialitzar alfa i beta. */
     public static final int INF = 1_000_000_000;
