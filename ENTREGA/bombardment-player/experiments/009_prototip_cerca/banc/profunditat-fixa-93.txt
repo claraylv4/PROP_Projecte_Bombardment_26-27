@@ -1,0 +1,121 @@
+Posicions: 93
+prof 2 | v08cls:true,1,false    | nodes         99 |     0.7 ms
+prof 2 | cls:-                  | nodes         99 (  +0.0%) |     0.8 ms (  +7.4%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 2 | cls:a                  | nodes        101 (  +2.1%) |     0.6 ms ( -19.5%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 2 | cls:p                  | nodes        102 (  +3.6%) |     0.5 ms ( -26.9%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 2 | cls:ap                 | nodes        104 (  +5.6%) |     0.6 ms ( -16.9%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 2 | cls:e                  | nodes        100 (  +1.7%) |     0.8 ms (  +7.4%) | mateix valor 90/93 | mateixa jugada 93/93
+    pos 8: 999999 -> 1000000
+    pos 23: 999999 -> 1000000
+    pos 62: 999999 -> 1000000
+prof 2 | cls:l                  | nodes         99 (  +0.0%) |     0.6 ms ( -15.7%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 2 | cls:pl                 | nodes        102 (  +3.6%) |     0.8 ms (  +4.0%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 2 | cls:t                  | nodes         98 (  -0.6%) |     0.8 ms ( +11.1%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 2 | cls:plt                | nodes        101 (  +2.3%) |     0.6 ms ( -13.8%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 3 | v08cls:true,1,false    | nodes        884 |     1.4 ms
+prof 3 | cls:-                  | nodes        884 (  +0.0%) |     1.1 ms ( -18.8%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 3 | cls:a                  | nodes        883 (  -0.1%) |     1.1 ms ( -19.7%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 3 | cls:p                  | nodes        832 (  -5.9%) |     1.1 ms ( -17.0%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 3 | cls:ap                 | nodes        833 (  -5.7%) |     1.2 ms ( -10.9%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 3 | cls:e                  | nodes        911 (  +3.0%) |     1.5 ms (  +7.5%) | mateix valor 90/93 | mateixa jugada 93/93
+    pos 11: -91 -> -95
+    pos 59: 68 -> 109
+    pos 68: -161 -> -165
+prof 3 | cls:l                  | nodes        884 (  +0.0%) |     1.1 ms ( -15.8%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 3 | cls:pl                 | nodes        832 (  -5.9%) |     1.2 ms ( -13.8%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 3 | cls:t                  | nodes        887 (  +0.4%) |     1.2 ms ( -13.4%) | mateix valor 90/93 | mateixa jugada 93/93
+    pos 11: -91 -> -95
+    pos 59: 68 -> 109
+    pos 68: -161 -> -165
+prof 3 | cls:plt                | nodes        833 (  -5.7%) |     1.2 ms ( -13.9%) | mateix valor 90/93 | mateixa jugada 93/93
+    pos 11: -91 -> -95
+    pos 59: 68 -> 109
+    pos 68: -161 -> -165
+prof 4 | v08cls:true,1,false    | nodes      2,687 |     3.6 ms
+prof 4 | cls:-                  | nodes      2,687 (  +0.0%) |     3.7 ms (  +4.6%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 4 | cls:a                  | nodes      2,660 (  -1.0%) |     3.6 ms (  +0.9%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 4 | cls:p                  | nodes      2,568 (  -4.4%) |     3.4 ms (  -5.1%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 4 | cls:ap                 | nodes      2,555 (  -4.9%) |     3.5 ms (  -3.1%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 4 | cls:e                  | nodes      2,828 (  +5.3%) |     3.5 ms (  -2.7%) | mateix valor 90/93 | mateixa jugada 92/93
+    pos 31: 54 -> 26
+    pos 40: -14 -> -999999
+    pos 60: -205 -> -999999
+prof 4 | cls:l                  | nodes      2,175 ( -19.0%) |     3.2 ms (  -9.6%) | mateix valor 85/93 | mateixa jugada 86/93
+    pos 11: -135 -> -125
+    pos 19: -16 -> -14
+    pos 28: 46 -> 47
+    pos 38: -255 -> -254
+prof 4 | cls:pl                 | nodes      2,110 ( -21.5%) |     2.9 ms ( -19.7%) | mateix valor 84/93 | mateixa jugada 86/93
+    pos 11: -135 -> -125
+    pos 19: -16 -> -14
+    pos 28: 46 -> 47
+    pos 38: -255 -> -254
+prof 4 | cls:t                  | nodes      2,655 (  -1.2%) |     3.4 ms (  -3.8%) | mateix valor 90/93 | mateixa jugada 92/93
+    pos 31: 54 -> 26
+    pos 40: -14 -> -999999
+    pos 60: -205 -> -999999
+prof 4 | cls:plt                | nodes      2,092 ( -22.1%) |     3.1 ms ( -11.9%) | mateix valor 80/93 | mateixa jugada 85/93
+    pos 11: -135 -> -134
+    pos 19: -16 -> -14
+    pos 28: 46 -> 47
+    pos 31: 54 -> 26
+prof 5 | v08cls:true,1,false    | nodes     17,740 |    16.8 ms
+prof 5 | cls:-                  | nodes     17,740 (  +0.0%) |    16.8 ms (  -0.2%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 5 | cls:a                  | nodes     17,776 (  +0.2%) |    17.5 ms (  +3.9%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 5 | cls:p                  | nodes     16,023 (  -9.7%) |    15.6 ms (  -7.0%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 5 | cls:ap                 | nodes     16,090 (  -9.3%) |    15.6 ms (  -7.3%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 5 | cls:e                  | nodes     18,744 (  +5.7%) |    17.2 ms (  +1.9%) | mateix valor 80/93 | mateixa jugada 85/93
+    pos 1: 100 -> 104
+    pos 28: 55 -> 117
+    pos 33: 23 -> 32
+    pos 40: -999999 -> -1000000
+prof 5 | cls:l                  | nodes     10,232 ( -42.3%) |    10.8 ms ( -36.1%) | mateix valor 80/93 | mateixa jugada 77/93
+    pos 5: 130 -> 110
+    pos 14: -43 -> -45
+    pos 22: 57 -> 55
+    pos 27: 143 -> 140
+prof 5 | cls:pl                 | nodes      9,406 ( -47.0%) |     9.8 ms ( -41.7%) | mateix valor 80/93 | mateixa jugada 79/93
+    pos 5: 130 -> 110
+    pos 14: -43 -> -45
+    pos 22: 57 -> 55
+    pos 27: 143 -> 140
+prof 5 | cls:t                  | nodes     17,722 (  -0.1%) |    17.9 ms (  +6.4%) | mateix valor 82/93 | mateixa jugada 85/93
+    pos 1: 100 -> 104
+    pos 28: 55 -> 117
+    pos 33: 23 -> 32
+    pos 45: 55 -> 59
+prof 5 | cls:plt                | nodes      9,511 ( -46.4%) |    10.6 ms ( -36.8%) | mateix valor 69/93 | mateixa jugada 70/93
+    pos 1: 100 -> 104
+    pos 5: 130 -> 110
+    pos 14: -43 -> -45
+    pos 22: 57 -> 55
+prof 6 | v08cls:true,1,false    | nodes     52,189 |    56.6 ms
+prof 6 | cls:-                  | nodes     52,189 (  +0.0%) |    59.5 ms (  +5.2%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 6 | cls:a                  | nodes     52,060 (  -0.2%) |    58.3 ms (  +3.1%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 6 | cls:p                  | nodes     48,411 (  -7.2%) |    54.7 ms (  -3.3%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 6 | cls:ap                 | nodes     48,358 (  -7.3%) |    53.1 ms (  -6.1%) | mateix valor 93/93 | mateixa jugada 93/93
+prof 6 | cls:e                  | nodes     57,796 ( +10.7%) |    60.5 ms (  +7.0%) | mateix valor 81/93 | mateixa jugada 87/93
+    pos 7: -253 -> -999999
+    pos 37: -64 -> -66
+    pos 49: 56 -> 57
+    pos 54: 58 -> 60
+prof 6 | cls:l                  | nodes     36,212 ( -30.6%) |    45.2 ms ( -20.2%) | mateix valor 61/93 | mateixa jugada 69/93
+    pos 4: 9 -> 11
+    pos 6: -56 -> -52
+    pos 10: 0 -> 2
+    pos 14: -50 -> -49
+prof 6 | cls:pl                 | nodes     33,409 ( -36.0%) |    41.5 ms ( -26.7%) | mateix valor 56/93 | mateixa jugada 66/93
+    pos 4: 9 -> 13
+    pos 5: 135 -> 136
+    pos 6: -56 -> -53
+    pos 10: 0 -> 2
+prof 6 | cls:t                  | nodes     51,684 (  -1.0%) |    57.1 ms (  +0.9%) | mateix valor 87/93 | mateixa jugada 88/93
+    pos 7: -253 -> -999999
+    pos 37: -64 -> -66
+    pos 66: -210 -> -211
+    pos 68: -216 -> -219
+prof 6 | cls:plt                | nodes     32,158 ( -38.4%) |    41.2 ms ( -27.2%) | mateix valor 56/93 | mateixa jugada 65/93
+    pos 4: 9 -> 13
+    pos 5: 135 -> 136
+    pos 6: -56 -> -53
+    pos 7: -253 -> -999999

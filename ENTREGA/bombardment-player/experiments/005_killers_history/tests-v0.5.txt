@@ -1,0 +1,64 @@
+Proves de killers i history (MoveOrderer amb useKillers / useHistory), executades el 2026-12-18 sobre el commit
+7ef87c3 + connexió a MyPlayer: storeKiller(m, ply) i updateHistory(m, depth) quan un pas provoca un tall
+(les explosions no, perquè ja s'ordenen pel balanç), i constructor MyPlayer(nom, depth, killers, history).
+Heurística per defecte (10, 0, 2, 0) a totes les variants.
+
+1) mvn test -> 17/17 correctes (TimeoutTest 5, HeuristicTest 12).
+
+2) Profunditat fixa: v0.4 (sense killers ni history) contra +killers, +history i +killers+history.
+   Les mateixes 93 posicions aleatòries que a tests-v0.4.txt (llavor 42). Cada posició amb un jugador nou
+   (la history només acumula dins de la mateixa cerca). Nodes = suma de les iteracions 1..depth.
+   "Mateix valor" = mateix valor a l'arrel que la v0.4.
+
+| Prof. | Variant | Mateix valor | Nodes mitjans | Diferència vs v0.4 | ms per jugada |
+|---|---|---|---|---|---|
+| 3 | v0.4 | 93/93 | 1.114 | +0,0% | 1,2 |
+| 3 | +killers | 93/93 | 738 | -33,8% | 0,8 |
+| 3 | +history | 93/93 | 840 | -24,5% | 0,8 |
+| 3 | +k+h | 93/93 | 738 | -33,8% | 0,8 |
+| 4 | v0.4 | 93/93 | 4.789 | +0,0% | 5,2 |
+| 4 | +killers | 93/93 | 2.522 | -47,3% | 3,1 |
+| 4 | +history | 93/93 | 2.778 | -42,0% | 3,4 |
+| 4 | +k+h | 93/93 | 2.495 | -47,9% | 3,0 |
+| 5 | v0.4 | 93/93 | 47.816 | +0,0% | 46,3 |
+| 5 | +killers | 93/93 | 19.346 | -59,5% | 19,0 |
+| 5 | +history | 93/93 | 23.566 | -50,7% | 22,9 |
+| 5 | +k+h | 93/93 | 19.225 | -59,8% | 18,8 |
+| 6 | v0.4 | 93/93 | 196.699 | +0,0% | 207,1 |
+| 6 | +killers | 93/93 | 69.013 | -64,9% | 80,8 |
+| 6 | +history | 93/93 | 86.776 | -55,9% | 101,3 |
+| 6 | +k+h | 93/93 | 68.644 | -65,1% | 81,6 |
+
+   - Totes les variants donen el mateix valor que la v0.4 a totes les profunditats: killers i history només
+     canvien l'ordre, no el resultat.
+   - Killers sols: -34% (prof. 3) a -65% (prof. 6). History sola: -25% a -56%. Juntes: pràcticament igual
+     que killers sols (-65,1% vs -64,9% a prof. 6).
+   - A diferència de la v0.4, aquí el temps baixa a totes les profunditats: killers i history són barats
+     (consultar una taula), no com puntuar explosions.
+
+3) Challenges (prova-50, 100 partides, 200 ms; ordinador amb la suspensió bloquejada, systemd-inhibit):
+
+| Variant | Rival | V-D-T | Puntuació | Elo | Prof. (nostra vs rival) | Temps màx. | Incidències |
+|---|---|---|---|---|---|---|---|
+| +killers | profe1 | 46-53-1 | 46,5% ± 5,0 | -24 | 5,89 vs 5,40 | 214 ms | cap |
+| +history | profe1 | 41-58-1 | 41,5% ± 4,9 | -60 | 5,65 vs 5,41 | 214 ms | cap |
+| +k+h | profe1 | 38-59-3 | 39,5% ± 4,8 | -74 | 5,95 vs 5,55 | 214 ms | cap |
+| +killers | v0.4 | 43-54-3 | 44,5% ± 4,9 | -38 | 6,15 vs 6,04 | 214 / 214 ms | cap |
+| +k+h | v0.4 | 38-62-0 | 38,0% ± 4,9 | -85 | 5,91 vs 5,83 | 212 / 216 ms | cap |
+(referència, v0.4 vs profe1 a 004: 54-45-1, 54,5% ± 5,0, prof. 5,72 vs 5,40)
+
+   Nodes per partida: killers 174.738, history 179.867, k+h 162.639 (v0.4 a 004: 203.772; profe1 ~400.000).
+
+4) Per què les variants no milloren tot i fer menys nodes: comprovació dels desempats.
+   a) Empats a l'arrel (188 posicions aleatòries, llavor 7, prof. 4, valor exacte de cada jugada de l'arrel):
+      en 148 posicions (79%) hi ha més d'una jugada amb el millor valor (4,4 de mitjana). Quina es tria
+      depèn de l'ordre: és la primera que arriba al millor valor.
+   b) Jugador nou a cada posició (prof. 4): v0.4 i k+h trien la mateixa jugada en 188/188 posicions.
+   c) El mateix objecte jugador durant tota una partida (12 partides a l'atzar, 137 jugades, prof. 4),
+      comparat amb una v0.4 nova a cada jugada:
+        +killers  mateixa jugada 137/137 (100%)   avanç mitjà de la jugada triada 3,27 vs 3,27
+        +history  mateixa jugada 124/137 (91%)    avanç mitjà 3,24 vs 3,27
+        +k+h      mateixa jugada 123/137 (90%)    avanç mitjà 3,23 vs 3,27
+      Els killers s'esborren a cada move() i no es guarden a l'arrel: a la mateixa profunditat decideixen
+      exactament igual que la v0.4. La history es conserva entre jugades (només es divideix per 2) i a
+      l'arrel passa per davant del petit extra d'avanç dels passos: canvia el desempat en ~1 de cada 10 jugades.

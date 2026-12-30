@@ -1,0 +1,6 @@
+Tests de la v0.6 (ablació de l'heurística), executats el 2026-12-24 sobre el commit 0328def (mateix jugador que la v0.4).
+El codi del jugador no canvia respecte de la v0.4: comproven que el càlcul és correcte, no la força del jugador.
+
+mvn test:
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.154 s -- in edu.upc.epsevg.prop.bombardment.player.HeuristicTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.447 s -- in edu.upc.epsevg.prop.bombardment.player.TimeoutTest

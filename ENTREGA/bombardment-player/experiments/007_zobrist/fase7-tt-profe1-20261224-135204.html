@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ca"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>fase7-tt-profe1</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1d1b18;--muted:#6b665e;--line:#e4dfd6;--card:#fff;--good:#1d7a3a;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#181715;--fg:#ece8e1;--muted:#a39d93;--line:#34312c;--card:#211f1c;--good:#6bcf8a;--bad:#ff8a80}
+}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:20px 16px}
+h1{margin:0 0 4px;font-size:24px}
+h2{margin:24px 0 8px;font-size:17px}
+.meta{color:var(--muted);margin:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.k{color:var(--muted);font-size:13px}
+.v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.s{color:var(--muted);font-size:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-weight:600}
+.l{text-align:left}
+.w{color:var(--good);font-weight:600}
+.lo{color:var(--bad);font-weight:600}
+.inc{border:1px solid var(--line);border-left:4px solid var(--good);border-radius:8px;padding:8px 12px;margin:8px 0;background:var(--card)}
+.inc.ko{border-left-color:var(--bad)}
+.inc.ko>b:first-child{color:var(--bad)}
+.inc ul{margin:4px 0 4px 18px;padding:0}
+</style>
+</head>
+<body>
+<main>
+<h1>fase7-tt-profe1</h1>
+<p class="meta">A: <b>v0.7</b> (PROPlemes) · B: <b>profe1</b> (Profe(nivell 1))<br>Tauler 8×8 · 200 ms/jugada · obertures: prova-50-8x8.txt · 100 partides · 1462 s</p>
+<div class="tiles"><div class="tile"><div class="k">Puntuació A</div>
+<div class="v">70.5%</div>
+<div class="s">± 4.4 (error estàndard)</div>
+</div>
+<div class="tile"><div class="k">A guanya / taules / B guanya</div>
+<div class="v">68 / 5 / 27</div>
+<div class="s"></div>
+</div>
+<div class="tile"><div class="k">Diferència Elo A − B</div>
+<div class="v">+151</div>
+<div class="s"></div>
+</div>
+<div class="tile"><div class="k">Profunditat mitjana</div>
+<div class="v">7.09 vs 5.81</div>
+<div class="s">81.4 plies per partida</div>
+</div>
+</div>
+<h2>Incidències</h2>
+<div class="inc ko"><b>A · v0.7</b>: 2 partides perdudes per incidències:<ul>
+<li><b>2</b> × no ha respost a timeout() dins el marge de 100 ms: el procés s'ha mort</li>
+</ul>
+<div class="s">Temps màxim de resposta en una jugada vàlida: 240 ms (límit 200 + 100 ms de marge)</div>
+</div>
+<div class="inc ok"><b>B · profe1</b>: cap partida perduda per incidències.<div class="s">Temps màxim de resposta en una jugada vàlida: 214 ms (límit 200 + 100 ms de marge)</div>
+</div>
+<h2>Partides</h2>
+<table>
+<thead><tr><th>#</th><th>Obertura</th><th>A juga</th><th>Resultat A</th><th class="l">Final</th><th>Plies</th><th>Prof. A</th><th>Prof. B</th><th class="l">Detall</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>86</td><td>6.4</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>1</td><td>0</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>78</td><td>5.8</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>2</td><td>1</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>74</td><td>5.9</td><td>5.0</td><td class="l"></td></tr>
+<tr><td>3</td><td>1</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>82</td><td>6.9</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>4</td><td>2</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>93</td><td>6.7</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>5</td><td>2</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>82</td><td>7.4</td><td>6.3</td><td class="l"></td></tr>
+<tr><td>6</td><td>3</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>83</td><td>6.9</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>7</td><td>3</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>85</td><td>7.2</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>8</td><td>4</td><td>blanques</td><td>taules</td><td class="l">taules: tauler buit</td><td>89</td><td>17.1</td><td>14.5</td><td class="l"></td></tr>
+<tr><td>9</td><td>4</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>90</td><td>6.9</td><td>5.9</td><td class="l"></td></tr>
+<tr><td>10</td><td>5</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>81</td><td>6.5</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>11</td><td>5</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>88</td><td>6.5</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>12</td><td>6</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>81</td><td>6.8</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>13</td><td>6</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>70</td><td>6.3</td><td>4.9</td><td class="l"></td></tr>
+<tr><td>14</td><td>7</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>91</td><td>6.8</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>15</td><td>7</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>84</td><td>6.4</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>16</td><td>8</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>78</td><td>6.5</td><td>5.1</td><td class="l"></td></tr>
+<tr><td>17</td><td>8</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>76</td><td>6.4</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>18</td><td>9</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>70</td><td>6.1</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>19</td><td>9</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>88</td><td>6.6</td><td>6.0</td><td class="l"></td></tr>
+<tr><td>20</td><td>10</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>88</td><td>6.8</td><td>5.3</td><td class="l"></td></tr>
+<tr><td>21</td><td>10</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>89</td><td>6.7</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>22</td><td>11</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>77</td><td>6.3</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>23</td><td>11</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>87</td><td>6.8</td><td>5.6</td><td class="l"></td></tr>
+<tr><td>24</td><td>12</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>75</td><td>7.5</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>25</td><td>12</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>82</td><td>6.7</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>26</td><td>13</td><td>blanques</td><td>taules</td><td class="l">taules: tauler buit</td><td>82</td><td>13.5</td><td>8.0</td><td class="l"></td></tr>
+<tr><td>27</td><td>13</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>82</td><td>6.3</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>28</td><td>14</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>83</td><td>7.7</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>29</td><td>14</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>70</td><td>5.6</td><td>5.6</td><td class="l"></td></tr>
+<tr><td>30</td><td>15</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>81</td><td>6.4</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>31</td><td>15</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>49</td><td>5.7</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>32</td><td>16</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>81</td><td>7.3</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>33</td><td>16</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>92</td><td>6.5</td><td>6.1</td><td class="l"></td></tr>
+<tr><td>34</td><td>17</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>83</td><td>6.8</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>35</td><td>17</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>76</td><td>6.0</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>36</td><td>18</td><td>blanques</td><td>taules</td><td class="l">taules: tauler buit</td><td>89</td><td>15.0</td><td>12.3</td><td class="l"></td></tr>
+<tr><td>37</td><td>18</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>78</td><td>6.8</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>38</td><td>19</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>72</td><td>6.1</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>39</td><td>19</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>80</td><td>7.3</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>40</td><td>20</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>73</td><td>6.2</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>41</td><td>20</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>76</td><td>7.0</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>42</td><td>21</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>83</td><td>6.3</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>43</td><td>21</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>54</td><td>6.0</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>44</td><td>22</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>77</td><td>6.7</td><td>5.9</td><td class="l"></td></tr>
+<tr><td>45</td><td>22</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>97</td><td>6.9</td><td>5.0</td><td class="l"></td></tr>
+<tr><td>46</td><td>23</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>85</td><td>7.2</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>47</td><td>23</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>90</td><td>6.5</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>48</td><td>24</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>79</td><td>6.5</td><td>5.3</td><td class="l"></td></tr>
+<tr><td>49</td><td>24</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>68</td><td>5.9</td><td>5.9</td><td class="l"></td></tr>
+<tr><td>50</td><td>25</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">el perdedor no ha respost a timeout()</td><td>82</td><td>7.0</td><td>5.2</td><td class="l">PROPlemes: no ha respost 100 ms després de timeout(): procés mort</td></tr>
+<tr><td>51</td><td>25</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>78</td><td>5.7</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>52</td><td>26</td><td>blanques</td><td>taules</td><td class="l">taules: tauler buit</td><td>89</td><td>15.0</td><td>12.3</td><td class="l"></td></tr>
+<tr><td>53</td><td>26</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>82</td><td>6.3</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>54</td><td>27</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>83</td><td>6.6</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>55</td><td>27</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>70</td><td>6.2</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>56</td><td>28</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>69</td><td>6.0</td><td>4.8</td><td class="l"></td></tr>
+<tr><td>57</td><td>28</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>70</td><td>6.0</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>58</td><td>29</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>87</td><td>6.8</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>59</td><td>29</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>97</td><td>7.1</td><td>6.1</td><td class="l"></td></tr>
+<tr><td>60</td><td>30</td><td>blanques</td><td>taules</td><td class="l">taules: tauler buit</td><td>85</td><td>16.2</td><td>8.5</td><td class="l"></td></tr>
+<tr><td>61</td><td>30</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>84</td><td>6.7</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>62</td><td>31</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>87</td><td>8.6</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>63</td><td>31</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>82</td><td>6.7</td><td>5.1</td><td class="l"></td></tr>
+<tr><td>64</td><td>32</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>96</td><td>7.6</td><td>5.6</td><td class="l"></td></tr>
+<tr><td>65</td><td>32</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>84</td><td>6.4</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>66</td><td>33</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>88</td><td>8.0</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>67</td><td>33</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>66</td><td>6.1</td><td>5.1</td><td class="l"></td></tr>
+<tr><td>68</td><td>34</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>90</td><td>7.8</td><td>6.0</td><td class="l"></td></tr>
+<tr><td>69</td><td>34</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>94</td><td>6.4</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>70</td><td>35</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>96</td><td>7.3</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>71</td><td>35</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>78</td><td>6.4</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>72</td><td>36</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>75</td><td>6.3</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>73</td><td>36</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>75</td><td>6.2</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>74</td><td>37</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>99</td><td>7.7</td><td>5.6</td><td class="l"></td></tr>
+<tr><td>75</td><td>37</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>85</td><td>7.0</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>76</td><td>38</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>83</td><td>6.6</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>77</td><td>38</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>74</td><td>6.8</td><td>5.9</td><td class="l"></td></tr>
+<tr><td>78</td><td>39</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">elimina totes les pedres contràries</td><td>70</td><td>6.3</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>79</td><td>39</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>90</td><td>6.7</td><td>5.1</td><td class="l"></td></tr>
+<tr><td>80</td><td>40</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>88</td><td>7.7</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>81</td><td>40</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">elimina totes les pedres contràries</td><td>91</td><td>6.3</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>82</td><td>41</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>92</td><td>7.2</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>83</td><td>41</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>84</td><td>6.8</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>84</td><td>42</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>71</td><td>6.5</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>85</td><td>42</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>101</td><td>7.7</td><td>6.4</td><td class="l"></td></tr>
+<tr><td>86</td><td>43</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>85</td><td>9.1</td><td>5.7</td><td class="l"></td></tr>
+<tr><td>87</td><td>43</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>82</td><td>6.1</td><td>5.6</td><td class="l"></td></tr>
+<tr><td>88</td><td>44</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>94</td><td>7.5</td><td>5.3</td><td class="l"></td></tr>
+<tr><td>89</td><td>44</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>74</td><td>5.9</td><td>5.6</td><td class="l"></td></tr>
+<tr><td>90</td><td>45</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>82</td><td>6.4</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>91</td><td>45</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>82</td><td>7.0</td><td>6.0</td><td class="l"></td></tr>
+<tr><td>92</td><td>46</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>81</td><td>7.0</td><td>5.5</td><td class="l"></td></tr>
+<tr><td>93</td><td>46</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>86</td><td>6.6</td><td>5.6</td><td class="l"></td></tr>
+<tr><td>94</td><td>47</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>71</td><td>6.1</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>95</td><td>47</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">elimina totes les pedres contràries</td><td>84</td><td>6.5</td><td>5.8</td><td class="l"></td></tr>
+<tr><td>96</td><td>48</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>73</td><td>6.2</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>97</td><td>48</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>80</td><td>6.3</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>98</td><td>49</td><td>blanques</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>59</td><td>5.5</td><td>4.8</td><td class="l"></td></tr>
+<tr><td>99</td><td>49</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">el perdedor no ha respost a timeout()</td><td>67</td><td>5.6</td><td>5.6</td><td class="l">PROPlemes: no ha respost 100 ms després de timeout(): procés mort</td></tr>
+</tbody>
+</table>
+<p class="meta">Dades completes (amb les jugades): fitxer .csv del mateix nom.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ca"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>fase1-profe1</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1d1b18;--muted:#6b665e;--line:#e4dfd6;--card:#fff;--good:#1d7a3a;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#181715;--fg:#ece8e1;--muted:#a39d93;--line:#34312c;--card:#211f1c;--good:#6bcf8a;--bad:#ff8a80}
+}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:20px 16px}
+h1{margin:0 0 4px;font-size:24px}
+h2{margin:24px 0 8px;font-size:17px}
+.meta{color:var(--muted);margin:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.k{color:var(--muted);font-size:13px}
+.v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.s{color:var(--muted);font-size:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-weight:600}
+.l{text-align:left}
+.w{color:var(--good);font-weight:600}
+.lo{color:var(--bad);font-weight:600}
+.inc{border:1px solid var(--line);border-left:4px solid var(--good);border-radius:8px;padding:8px 12px;margin:8px 0;background:var(--card)}
+.inc.ko{border-left-color:var(--bad)}
+.inc.ko>b:first-child{color:var(--bad)}
+.inc ul{margin:4px 0 4px 18px;padding:0}
+</style>
+</head>
+<body>
+<main>
+<h1>fase1-profe1</h1>
+<p class="meta">A: <b>v0.1</b> (PROPlemes) · B: <b>profe1</b> (Profe(nivell 1))<br>Tauler 8×8 · 200 ms/jugada · obertures: prova-10-8x8.txt · 20 partides · 119 s</p>
+<div class="tiles"><div class="tile"><div class="k">Puntuació A</div>
+<div class="v">15.0%</div>
+<div class="s">± 8.2 (error estàndard)</div>
+</div>
+<div class="tile"><div class="k">A guanya / taules / B guanya</div>
+<div class="v">3 / 0 / 17</div>
+<div class="s"></div>
+</div>
+<div class="tile"><div class="k">Diferència Elo A − B</div>
+<div class="v">-301</div>
+<div class="s"></div>
+</div>
+<div class="tile"><div class="k">Profunditat mitjana</div>
+<div class="v">4.00 vs 5.17</div>
+<div class="s">62.8 plies per partida</div>
+</div>
+</div>
+<h2>Incidències</h2>
+<div class="inc ok"><b>A · v0.1</b>: cap partida perduda per incidències.<div class="s">Temps màxim de resposta en una jugada vàlida: 53 ms (límit 200 + 100 ms de marge)</div>
+</div>
+<div class="inc ok"><b>B · profe1</b>: cap partida perduda per incidències.<div class="s">Temps màxim de resposta en una jugada vàlida: 213 ms (límit 200 + 100 ms de marge)</div>
+</div>
+<h2>Partides</h2>
+<table>
+<thead><tr><th>#</th><th>Obertura</th><th>A juga</th><th>Resultat A</th><th class="l">Final</th><th>Plies</th><th>Prof. A</th><th>Prof. B</th><th class="l">Detall</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>52</td><td>4.0</td><td>5.0</td><td class="l"></td></tr>
+<tr><td>1</td><td>0</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>69</td><td>4.0</td><td>5.3</td><td class="l"></td></tr>
+<tr><td>2</td><td>1</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">elimina totes les pedres contràries</td><td>70</td><td>4.0</td><td>5.1</td><td class="l"></td></tr>
+<tr><td>3</td><td>1</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>75</td><td>4.0</td><td>6.1</td><td class="l"></td></tr>
+<tr><td>4</td><td>2</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>72</td><td>4.0</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>5</td><td>2</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>62</td><td>4.0</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>6</td><td>3</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>44</td><td>4.0</td><td>4.6</td><td class="l"></td></tr>
+<tr><td>7</td><td>3</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>65</td><td>4.0</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>8</td><td>4</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>48</td><td>4.0</td><td>5.0</td><td class="l"></td></tr>
+<tr><td>9</td><td>4</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>93</td><td>4.0</td><td>5.1</td><td class="l"></td></tr>
+<tr><td>10</td><td>5</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>38</td><td>4.0</td><td>4.8</td><td class="l"></td></tr>
+<tr><td>11</td><td>5</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>79</td><td>4.0</td><td>5.1</td><td class="l"></td></tr>
+<tr><td>12</td><td>6</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>54</td><td>4.0</td><td>5.1</td><td class="l"></td></tr>
+<tr><td>13</td><td>6</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>60</td><td>4.0</td><td>4.8</td><td class="l"></td></tr>
+<tr><td>14</td><td>7</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>48</td><td>4.0</td><td>5.0</td><td class="l"></td></tr>
+<tr><td>15</td><td>7</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>59</td><td>4.0</td><td>5.2</td><td class="l"></td></tr>
+<tr><td>16</td><td>8</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>68</td><td>4.0</td><td>5.4</td><td class="l"></td></tr>
+<tr><td>17</td><td>8</td><td>negres</td><td><span class="w">guanya</span></td><td class="l">arriba al fons</td><td>68</td><td>4.0</td><td>5.6</td><td class="l"></td></tr>
+<tr><td>18</td><td>9</td><td>blanques</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>58</td><td>4.0</td><td>5.0</td><td class="l"></td></tr>
+<tr><td>19</td><td>9</td><td>negres</td><td><span class="lo">perd</span></td><td class="l">arriba al fons</td><td>73</td><td>4.0</td><td>5.3</td><td class="l"></td></tr>
+</tbody>
+</table>
+<p class="meta">Dades completes (amb les jugades): fitxer .csv del mateix nom.</p>
+</main>
+</body>
+</html>

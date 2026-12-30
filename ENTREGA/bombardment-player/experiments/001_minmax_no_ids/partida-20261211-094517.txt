@@ -1,0 +1,53 @@
+edu.upc.epsevg.prop.bombardment.player.MyPlayer vs edu.upc.epsevg.prop.bombardment.profe1.Profe1Player
+Inici: BBBBBBBB/BBBBBBBB/......../......../......../......../WWWWWWWW/WWWWWWWW w
+Temps: 200 ms/jugada
+Resultat: PLAYER2 (arriba al fons)
+
+  1 PLAYER1 a2-a3           41 ms  prof  4  nodes     3983  h 0.00
+  2 PLAYER2 a7-a6          214 ms  prof  5  nodes   110109  h 0.00
+  3 PLAYER1 a1-a2           13 ms  prof  4  nodes     4244  h 0.00
+  4 PLAYER2 a6-a5          201 ms  prof  5  nodes   150771  h 0.00
+  5 PLAYER1 b2-c3           12 ms  prof  4  nodes     8133  h 0.00
+  6 PLAYER2 a5-b4          201 ms  prof  6  nodes   227737  h 80.00
+  7 PLAYER1 c2-d3           25 ms  prof  4  nodes    69547  h 0.00
+  8 PLAYER2 b4*            203 ms  prof  5  nodes   366234  h 90.00
+  9 PLAYER1 b1-b2            5 ms  prof  4  nodes     3694  h 0.00
+ 10 PLAYER2 b7-a6          201 ms  prof  5  nodes   468910  h 90.00
+ 11 PLAYER1 c1-c2            5 ms  prof  4  nodes     3853  h 0.00
+ 12 PLAYER2 a6-a5          201 ms  prof  6  nodes   335045  h 80.00
+ 13 PLAYER1 a2-a3            4 ms  prof  4  nodes     3996  h 0.00
+ 14 PLAYER2 a5-b4          201 ms  prof  5  nodes   320571  h 170.00
+ 15 PLAYER1 b2-c3           12 ms  prof  4  nodes    37614  h 0.00
+ 16 PLAYER2 b4*            201 ms  prof  5  nodes   415285  h 180.00
+ 17 PLAYER1 c2-b3            5 ms  prof  4  nodes     2741  h 0.00
+ 18 PLAYER2 d7-d6          201 ms  prof  6  nodes   482198  h 170.00
+ 19 PLAYER1 d1-c2            5 ms  prof  4  nodes     3073  h 0.00
+ 20 PLAYER2 d6-c5          201 ms  prof  6  nodes   376748  h 170.00
+ 21 PLAYER1 d2-e3            6 ms  prof  4  nodes     6885  h 0.00
+ 22 PLAYER2 c5-b4          201 ms  prof  5  nodes   438804  h 270.00
+ 23 PLAYER1 b3-a4            8 ms  prof  4  nodes    18081  h 0.00
+ 24 PLAYER2 c7-b6          201 ms  prof  5  nodes   419196  h 180.00
+ 25 PLAYER1 e2-f3            8 ms  prof  4  nodes    16284  h 0.00
+ 26 PLAYER2 e7-d6          201 ms  prof  5  nodes   429901  h 180.00
+ 27 PLAYER1 e1-e2            5 ms  prof  4  nodes     9261  h 0.00
+ 28 PLAYER2 d6-e5          201 ms  prof  5  nodes   477333  h 270.00
+ 29 PLAYER1 c2-b3            9 ms  prof  4  nodes    31164  h 0.00
+ 30 PLAYER2 e5-f4          201 ms  prof  6  nodes   355298  h 340.00
+ 31 PLAYER1 g2-h3           13 ms  prof  4  nodes    51036  h 0.00
+ 32 PLAYER2 f4*            201 ms  prof  5  nodes   440737  h 380.00
+ 33 PLAYER1 f1-g2           14 ms  prof  4  nodes    58127  h 0.00
+ 34 PLAYER2 f7-e6          201 ms  prof  5  nodes   470066  h 380.00
+ 35 PLAYER1 e2-e3           17 ms  prof  4  nodes    61852  h 0.00
+ 36 PLAYER2 b4-c3          201 ms  prof  6  nodes   438673  h 360.00
+ 37 PLAYER1 f2-f3            6 ms  prof  4  nodes     3794  h 0.00
+ 38 PLAYER2 c3-b2          201 ms  prof  5  nodes   408984  h 370.00
+ 39 PLAYER1 b3*              4 ms  prof  4  nodes     3351  h 0.00
+ 40 PLAYER2 b6-a5          201 ms  prof  6  nodes   487219  h 360.00
+ 41 PLAYER1 g1-f2            3 ms  prof  4  nodes     2327  h 0.00
+ 42 PLAYER2 a5-a4          201 ms  prof  6  nodes   527900  h 420.00
+ 43 PLAYER1 f2-g3            2 ms  prof  4  nodes     2318  h 0.00
+ 44 PLAYER2 a4-a3           19 ms  prof  5  nodes    53290  h 10000000.00
+ 45 PLAYER1 d3-c4            2 ms  prof  4  nodes     2288  h 0.00
+ 46 PLAYER2 a3-a2            2 ms  prof  3  nodes     1633  h 10000000.00
+ 47 PLAYER1 e3-d4            1 ms  prof  4  nodes     1412  h 0.00
+ 48 PLAYER2 a2-a1            1 ms  prof  1  nodes       39  h 10000000.00
